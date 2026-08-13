@@ -1,12 +1,12 @@
+from typing import List, Optional  # noqa: UP035
+
+import mysql.connector
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-from typing import List, Optional
-import mysql.connector
 from mysql.connector import Error
-from datetime import datetime
+from pydantic import BaseModel
 
-app = FastAPI(title="Sistema de Turnos - Casa Abierta")
+app = FastAPI(title="Sistema de Restaurante UMA")
 
 app.add_middleware(
     CORSMiddleware,
@@ -94,13 +94,50 @@ class ClienteResponse(BaseModel):
     nombre: str
 
 
+# =========================================================
+# LÓGICA DE NEGOCIO ORIENTADA A OBJETOS (P.O.O.)
+# =========================================================
+
+class CalculadoraPedido:
+    """Clase Padre: Define el contrato para calcular el total."""
+    def calcular_total(self, subtotal_comida: float) -> float:
+        return subtotal_comida
+
+class PedidoLocal(CalculadoraPedido):
+    """Clase Hija: Los pedidos locales no tienen recargos."""
+    def calcular_total(self, subtotal_comida: float) -> float:
+        return subtotal_comida
+
+class PedidoDomicilio(CalculadoraPedido):
+    """Clase Hija: Polimorfismo. Añade costo fijo de motorizado ($2.50)."""
+    def calcular_total(self, subtotal_comida: float) -> float:
+        costo_envio = 2.50
+        return subtotal_comida + costo_envio
+
+class PedidoParaLlevar(CalculadoraPedido):
+    """Clase Hija: Polimorfismo. Añade costo de empaques biodegradables ($1.00)."""
+    def calcular_total(self, subtotal_comida: float) -> float:
+        costo_empaque = 1.00
+        return subtotal_comida + costo_empaque
+
+# --- Fábrica de Objetos (Factory Pattern) ---
+def obtener_calculadora(tipo_pedido: str) -> CalculadoraPedido:
+    """Devuelve el objeto correcto según el string que envíe el Frontend."""
+    if tipo_pedido == 'Domicilio':
+        return PedidoDomicilio()
+    elif tipo_pedido == 'Para Llevar':
+        return PedidoParaLlevar()
+    else:
+        return PedidoLocal()
+
+
 # ---------------------------------------------------------
 # ENDPOINTS
 # ---------------------------------------------------------
 
 @app.post("/turnos")
 def crear_pedido_completo(pedido: PedidoCompleto):
-    """Inserta el pedido Maestro y luego sus Detalles."""
+    """Inserta el pedido Maestro y luego sus Detalles, calculando el total con P.O.O."""
     conn = get_db_connection()
     if not conn: raise HTTPException(status_code=500, detail="Error de BD")
     
@@ -113,26 +150,46 @@ def crear_pedido_completo(pedido: PedidoCompleto):
         cursor.execute(sql_pedido, (pedido.id_cliente, pedido.id_mesa, pedido.tipo_pedido))
         id_nuevo_pedido = cursor.lastrowid
         
+        # ---> NUEVO: Variable para ir sumando el costo de la comida
+        subtotal_comida = 0.0 
+        
         # 2. Insertar en tabla Detalle (Detalle_Pedidos)
         for detalle in pedido.detalles:
-            # Buena práctica: Consultar el precio real en la BD, no confiar en el frontend
             cursor.execute("SELECT precio FROM Menu_Productos WHERE id_producto = %s", (detalle.id_producto,))
-            precio_unitario = cursor.fetchone()[0]
+            precio_unitario = float(cursor.fetchone()[0])
+            
+            # ---> NUEVO: Sumamos al subtotal (Precio x Cantidad)
+            subtotal_comida += (precio_unitario * detalle.cantidad)
             
             sql_detalle = """INSERT INTO Detalle_Pedidos (id_pedido, id_producto, cantidad, precio_unitario) 
                                 VALUES (%s, %s, %s, %s)"""
             cursor.execute(sql_detalle, (id_nuevo_pedido, detalle.id_producto, detalle.cantidad, precio_unitario))
             
-        conn.commit()
-        return {"mensaje": "Pedido ingresado a cocina", "id_pedido": id_nuevo_pedido}
+        # 3. ---> NUEVO: APLICACIÓN DE polimorfismo <---
+        # Instanciamos el objeto correcto pidiéndoselo a la Fábrica
+        calculadora = obtener_calculadora(pedido.tipo_pedido)
         
-    except Exception as e:
-        conn.rollback() # Si falla un producto, se cancela todo el pedido
+        # Ejecutamos el método polimórfico (El código no sabe qué clase es, solo confía en el método)
+        total_final = calculadora.calcular_total(subtotal_comida)
+            
+        conn.commit()
+        
+        # 4. Devolvemos el cálculo financiero al frontend
+        return {
+            "mensaje": "Pedido ingresado a cocina", 
+            "id_pedido": id_nuevo_pedido,
+            "tipo_servicio": pedido.tipo_pedido,
+            "subtotal_comida": round(subtotal_comida, 2),
+            "total_a_pagar": round(total_final, 2)
+        }
+        
+    except (ValueError, TypeError, KeyError) as e:
+        conn.rollback() 
         raise HTTPException(status_code=400, detail=str(e))
     finally:
         cursor.close(), conn.close()
 
-@app.get("/turnos", response_model=List[Turno])
+@app.get("/turnos", response_model=list[Turno])
 def obtener_turnos():
     """Consulta los pedidos que están en preparación o listos."""
     conn = get_db_connection()
@@ -253,10 +310,14 @@ def crear_reservacion(reserva: ReservacionBase):
         
         return {"mensaje": "Reservación guardada", "id_reserva": cursor.lastrowid}
         
-    except Exception as e:
-        # Si algo falla, deshacemos los cambios para evitar datos corruptos
+    except Error as e:
+        # Errores relacionados con la base de datos
         conn.rollback()
-        raise HTTPException(status_code=400, detail=f"Error al guardar: {str(e)}")
+        raise HTTPException(status_code=400, detail=f"Error al guardar (BD): {e!s}")
+    except (ValueError, TypeError) as e:
+        # Errores de validación / tipo
+        conn.rollback()
+        raise HTTPException(status_code=400, detail=f"Error al guardar: {e!s}")
     finally:
         cursor.close()
         conn.close()
@@ -283,7 +344,7 @@ def actualizar_estado_reserva(id_reserva: int, actualizacion: ReservacionUpdate)
         conn.close()
 
 
-@app.get("/mesas", response_model=List[MesaResponse])
+@app.get("/mesas", response_model=list[MesaResponse])
 def obtener_mesas():
     """Devuelve la lista de mesas registradas en el restaurante."""
     conn = get_db_connection()
@@ -298,7 +359,7 @@ def obtener_mesas():
         cursor.close()
         conn.close()
 
-@app.get("/menu", response_model=List[ProductoResponse])
+@app.get("/menu", response_model=list[ProductoResponse])
 def obtener_menu():
     """Devuelve los productos disponibles para mostrarlos en la caja."""
     conn = get_db_connection()
@@ -310,7 +371,7 @@ def obtener_menu():
     finally:
         cursor.close(), conn.close()
 
-@app.get("/clientes", response_model=List[ClienteResponse])
+@app.get("/clientes", response_model=list[ClienteResponse])
 def obtener_clientes():
     """Devuelve la lista de clientes para asignarlos al pedido."""
     conn = get_db_connection()

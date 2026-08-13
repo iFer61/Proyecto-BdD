@@ -21,7 +21,7 @@ SET @@SESSION.SQL_LOG_BIN= 0;
 -- GTID state at the beginning of the backup 
 --
 
-SET @@GLOBAL.GTID_PURGED=/*!80000 '+'*/ '88374136-1e21-11f1-be85-bc0ff373852d:1-94';
+
 
 --
 -- Dumping events for database 'uma_restaurante'

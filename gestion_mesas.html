@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Mesas</title>
+</head>
+<body>
+
+    <!-- Tu encabezado de Figma iría aquí -->
+    <header>
+        <h1>Control de Mesas</h1>
+    </header>
+
+    <!-- Contenedor principal donde JavaScript inyectará las mesas -->
+    <main>
+        <div id="grid-mesas">
+            <!-- Las mesas aparecerán aquí dinámicamente -->
+        </div>
+    </main>
+
+    <script>
+        // Configura la IP de tu servidor (ajusta si usas la IP de tu máquina)
+        // La URL base debe apuntar solo a la raíz del servidor
+        const API_URL = 'http://localhost:8000';
+
+        // La llamada fetch debe tener solo el nombre exacto del endpoint
+        const respuesta = await fetch(`${API_URL}/estado-mesas`);
+
+        // Función principal para cargar el estado de las mesas
+        async function cargarMesas() {
+            try {
+                const mesas = await respuesta.json();
+                
+                const contenedor = document.getElementById('grid-mesas');
+                contenedor.innerHTML = ''; // Limpiar antes de recargar
+
+                mesas.forEach(mesa => {
+                    // Crear la tarjeta de la mesa
+                    const tarjeta = document.createElement('div');
+                    
+                    // Asignamos una clase según el estado para que puedas darle color en tu CSS
+                    // Ej: .mesa-libre { background: green; } .mesa-ocupada { background: red; }
+                    tarjeta.className = `tarjeta-mesa mesa-${mesa.estado.toLowerCase()}`;
+                    
+                    // Contenido interno de la tarjeta
+                    tarjeta.innerHTML = `
+                        <h2>Mesa ${mesa.numero_mesa}</h2>
+                        <p>Capacidad: ${mesa.capacidad} personas</p>
+                        <p>Estado: <strong>${mesa.estado}</strong></p>
+                    `;
+
+                    // Si la mesa está ocupada, agregamos el botón para cobrar y liberarla
+                    if (mesa.estado === 'Ocupada') {
+                        const botonCobrar = document.createElement('button');
+                        botonCobrar.innerText = 'Cobrar y Liberar';
+                        botonCobrar.onclick = () => cobrarMesa(mesa.id_mesa);
+                        tarjeta.appendChild(botonCobrar);
+                    }
+
+                    contenedor.appendChild(tarjeta);
+                });
+            } catch (error) {
+                console.error("Error al cargar las mesas:", error);
+                alert("No se pudo conectar con el servidor para cargar las mesas.");
+            }
+        }
+
+        // Función para ejecutar el cobro y liberar la mesa
+        async function cobrarMesa(idMesa) {
+            if (!confirm(`¿Estás seguro de que deseas cobrar y liberar la mesa ${idMesa}?`)) {
+                return;
+            }
+
+            try {
+                const respuesta = await fetch(`${API_URL}/mesas/${idMesa}/cobrar`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (respuesta.ok) {
+                    // Si el cobro fue exitoso, recargamos la vista automáticamente
+                    cargarMesas();
+                } else {
+                    const errorData = await respuesta.json();
+                    alert(`Error: ${errorData.detail}`);
+                }
+            } catch (error) {
+                console.error("Error al cobrar la mesa:", error);
+            }
+        }
+
+        // Cargar las mesas inmediatamente al abrir la página
+        document.addEventListener('DOMContentLoaded', cargarMesas);
+        
+        // (Opcional) Recargar las mesas cada 10 segundos para mantener la pantalla actualizada
+        setInterval(cargarMesas, 10000);
+    </script>
+</body>
+</html>

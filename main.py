@@ -53,6 +53,12 @@ class MesaResponse(BaseModel):
     numero_mesa: int
     capacidad: int
 
+class EstadoMesaResponse(BaseModel):
+    id_mesa: int
+    numero_mesa: int
+    capacidad: int
+    estado: str
+
 class ReservacionBase(BaseModel):
     nombre_cliente: str
     telefono_cliente: str
@@ -355,6 +361,73 @@ def obtener_mesas():
         # Traemos todas las mesas de la base de datos
         cursor.execute("SELECT id_mesa, numero_mesa, capacidad FROM Mesas")
         return cursor.fetchall()
+    finally:
+        cursor.close()
+        conn.close()
+
+@app.get("/estado-mesas", response_model=list[EstadoMesaResponse])
+def obtener_estado_mesas():
+    conn = get_db_connection()
+    if not conn: raise HTTPException(status_code=500, detail="Error de BD")
+    try:
+        cursor = conn.cursor(dictionary=True)
+        sql = """
+            SELECT 
+                m.id_mesa, 
+                m.numero_mesa, 
+                m.capacidad,
+                (SELECT COUNT(*) FROM Reservaciones r WHERE r.id_mesa = m.id_mesa AND r.estado = 'Confirmada') as tiene_reserva,
+                (SELECT COUNT(*) FROM Pedidos p WHERE p.id_mesa = m.id_mesa AND p.estado_pedido IN ('En Preparacion', 'Listo_Para_Recoger', 'Entregado')) as tiene_pedido
+            FROM Mesas m
+            ORDER BY m.numero_mesa
+        """
+        cursor.execute(sql)
+        mesas_db = cursor.fetchall()
+        
+        resultado = []
+        for m in mesas_db:
+            if m['tiene_reserva'] > 0:
+                estado = 'Reservada'
+            elif m['tiene_pedido'] > 0:
+                estado = 'Ocupada'
+            else:
+                estado = 'Libre'
+                
+            resultado.append({
+                "id_mesa": m['id_mesa'],
+                "numero_mesa": m['numero_mesa'],
+                "capacidad": m['capacidad'],
+                "estado": estado
+            })
+        return resultado
+    finally:
+        cursor.close()
+        conn.close()
+
+@app.put("/mesas/{id_mesa}/cobrar")
+def cobrar_y_liberar_mesa(id_mesa: int):
+    """Cobra la cuenta y libera la mesa cambiando el pedido a 'Pagado'."""
+    conn = get_db_connection()
+    if not conn: 
+        raise HTTPException(status_code=500, detail="Error de BD")
+        
+    try:
+        cursor = conn.cursor()
+        
+        sql_pedidos = """
+            UPDATE Pedidos 
+            SET estado_pedido = 'Pagado' 
+            WHERE id_mesa = %s AND estado_pedido != 'Pagado'
+        """
+        cursor.execute(sql_pedidos, (id_mesa,))
+        
+        conn.commit()
+        return {"mensaje": f"Mesa {id_mesa} cobrada y liberada con éxito."}
+        
+    except Error as e:
+        # Errores relacionados con la base de datos
+        conn.rollback()
+        raise HTTPException(status_code=400, detail=f"Error de BD: {e!s}")
     finally:
         cursor.close()
         conn.close()

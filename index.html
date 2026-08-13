@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal del Restaurante - Casa Abierta</title>
+    <style>
+        :root {
+            --color-primario: #2c3e50;
+            --color-secundario: #e74c3c;
+            --color-fondo: #f4f7f6;
+            --color-texto: #333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--color-fondo);
+            color: var(--color-texto);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        header {
+            background-color: var(--color-primario);
+            color: white;
+            width: 100%;
+            text-align: center;
+            padding: 2rem 0;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 2.5rem;
+            letter-spacing: 2px;
+        }
+
+        header p {
+            margin: 10px 0 0 0;
+            font-size: 1.2rem;
+            color: #bdc3c7;
+        }
+
+        .contenedor-menu {
+            max-width: 1000px;
+            width: 90%;
+            margin: 40px auto;
+        }
+
+        h2 {
+            border-bottom: 2px solid var(--color-secundario);
+            padding-bottom: 10px;
+            color: var(--color-primario);
+        }
+
+        .grid-tarjetas {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .tarjeta {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            text-decoration: none;
+            color: inherit;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            border-top: 4px solid transparent;
+        }
+
+        .tarjeta:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        }
+
+        /* Estilos específicos para distinguir secciones */
+        .cliente:hover { border-top-color: #27ae60; }
+        .admin:hover { border-top-color: var(--color-secundario); }
+
+        .tarjeta h3 { margin-top: 0; font-size: 1.5rem; }
+        .tarjeta p { color: #7f8c8d; line-height: 1.5; flex-grow: 1; }
+        
+        .btn-entrar {
+            margin-top: 15px;
+            padding: 10px;
+            background-color: #ecf0f1;
+            text-align: center;
+            border-radius: 5px;
+            font-weight: bold;
+            color: var(--color-primario);
+            transition: background 0.3s;
+        }
+
+        .tarjeta:hover .btn-entrar {
+            background-color: var(--color-primario);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>EL GRAN SABOR</h1>
+        <p>Sistema de Gestión Integral</p>
+    </header>
+
+    <div class="contenedor-menu">
+        
+        <h2>Pantallas Públicas (Proyección)</h2>
+        <div class="grid-tarjetas">
+            <a href="pantalla_publica.html" class="tarjeta cliente" target="_blank">
+                <h3>Monitor de Pedidos</h3>
+                <p>Pantalla dividida mostrando los turnos en preparación y las órdenes listas para ser retiradas en caja.</p>
+                <div class="btn-entrar">Abrir Pantalla</div>
+            </a>
+
+            <a href="pantalla_espera.html" class="tarjeta cliente" target="_blank">
+                <h3>Lista de Espera</h3>
+                <p>Monitor para la zona de recepción mostrando las reservaciones vigentes y las mesas asignadas.</p>
+                <div class="btn-entrar">Abrir Pantalla</div>
+            </a>
+        </div>
+
+        <h2>Módulos de Empleados</h2>
+        <div class="grid-tarjetas">
+            <a href="admin.html" class="tarjeta admin" target="_blank">
+                <h3>Caja y Cocina</h3>
+                <p>Panel para ingresar nuevos pedidos locales y actualizar su estado a "Listo" o "Entregado".</p>
+                <div class="btn-entrar">Acceder al Módulo</div>
+            </a>
+
+            <a href="recepcion_reservas.html" class="tarjeta admin" target="_blank">
+                <h3>Recepción: Nueva Reserva</h3>
+                <p>Formulario para registrar nuevos clientes, asignar mesas y fijar fechas de reserva.</p>
+                <div class="btn-entrar">Acceder al Módulo</div>
+            </a>
+
+            <a href="gestion_mesas.html" class="tarjeta admin" target="_blank">
+                <h3>Gestión de Mesas</h3>
+                <p>Panel de control para ver las mesas ocupadas actualmente y liberarlas cuando el cliente se retire.</p>
+                <div class="btn-entrar">Acceder al Módulo</div>
+            </a>
+        </div>
+
+    </div>
+
+</body>
+</html>

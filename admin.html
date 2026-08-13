@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Caja y Toma de Pedidos</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; background-color: #ecf0f1; display: flex; gap: 20px;}
+        .panel { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .panel-izquierdo { flex: 2; }
+        .panel-derecho { flex: 1; }
+        h2 { color: #2c3e50; margin-top: 0; border-bottom: 2px solid #3498db; padding-bottom: 10px; }
+        .campo { margin-bottom: 15px; display: flex; flex-direction: column; }
+        label { font-weight: bold; margin-bottom: 5px; color: #34495e; }
+        select, input { padding: 10px; border: 1px solid #bdc3c7; border-radius: 5px; font-size: 1rem; }
+        
+        /* Estilos del Menú */
+        .producto-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee; }
+        .producto-info { flex: 1; }
+        .producto-precio { font-weight: bold; color: #27ae60; margin-right: 15px; }
+        .cantidad-input { width: 60px; text-align: center; }
+        
+        button { background-color: #3498db; color: white; padding: 15px; border: none; border-radius: 5px; font-size: 1.1rem; cursor: pointer; font-weight: bold; width: 100%; margin-top: 20px;}
+        button:hover { background-color: #2980b9; }
+        
+        .btn-listo { background-color: #f39c12; }
+        .btn-entregar { background-color: #27ae60; }
+    </style>
+</head>
+<body>
+
+    <div class="panel panel-izquierdo">
+        <h2>Ingresar Nuevo Pedido</h2>
+        <form id="form-pedido" onsubmit="enviarPedido(event)">
+            
+            <div style="display: flex; gap: 15px;">
+                <div class="campo" style="flex: 1;">
+                    <label>Cliente:</label>
+                    <select id="id_cliente" required><option>Cargando...</option></select>
+                </div>
+                <div class="campo" style="flex: 1;">
+                    <label>Tipo de Pedido:</label>
+                    <select id="tipo_pedido" onchange="toggleMesa()" required>
+                        <option value="Local">Local (En Mesa)</option>
+                        <option value="Para Llevar">Para Llevar</option>
+                        <option value="Domicilio">A Domicilio</option>
+                    </select>
+                </div>
+                <div class="campo" id="div_mesa" style="flex: 1;">
+                    <label>Mesa:</label>
+                    <select id="id_mesa"><option>Cargando...</option></select>
+                </div>
+            </div>
+
+            <h3 style="margin-top: 20px; color: #2c3e50;">Selección de Menú</h3>
+            <div id="contenedor-menu">
+                </div>
+
+            <button type="submit">Enviar Orden a Cocina</button>
+        </form>
+    </div>
+
+    <div class="panel panel-derecho">
+        <h2>Despacho</h2>
+        <p>Actualizar estado de órdenes en curso para la pantalla pública.</p>
+        
+        <div class="campo">
+            <label>ID del Pedido:</label>
+            <input type="number" id="id_pedido_actualizar" placeholder="Ej: 45">
+        </div>
+        
+        <button class="btn-listo" onclick="actualizarEstado('Listo_Para_Recoger')">✔ Marcar como LISTO</button>
+        <button class="btn-entregar" onclick="actualizarEstado('Entregado')">🏁 Marcar ENTREGADO</button>
+    </div>
+
+    <script>
+        const IP_SERVER = "http://192.168.100.36:8000"; // Asegúrate de que sea tu IP correcta
+
+        // 1. Carga inicial de datos (Clientes, Mesas y Menú)
+        async function cargarDatosIniciales() {
+            try {
+                // Cargar Clientes
+                let resC = await fetch(`${IP_SERVER}/clientes`);
+                let clientes = await resC.json();
+                let selCliente = document.getElementById('id_cliente');
+                selCliente.innerHTML = '';
+                clientes.forEach(c => selCliente.innerHTML += `<option value="${c.id_cliente}">${c.nombre}</option>`);
+
+                // Cargar Mesas
+                let resM = await fetch(`${IP_SERVER}/mesas`);
+                let mesas = await resM.json();
+                let selMesa = document.getElementById('id_mesa');
+                selMesa.innerHTML = '<option value="">-- Sin Mesa --</option>';
+                mesas.forEach(m => selMesa.innerHTML += `<option value="${m.id_mesa}">Mesa ${m.numero_mesa}</option>`);
+
+                // Cargar Menú
+                let resP = await fetch(`${IP_SERVER}/menu`);
+                let menu = await resP.json();
+                let divMenu = document.getElementById('contenedor-menu');
+                divMenu.innerHTML = '';
+                menu.forEach(prod => {
+                    divMenu.innerHTML += `
+                        <div class="producto-item">
+                            <div class="producto-info">${prod.nombre}</div>
+                            <div class="producto-precio">$${prod.precio.toFixed(2)}</div>
+                            <input type="number" class="cantidad-input" data-id="${prod.id_producto}" min="0" value="0">
+                        </div>
+                    `;
+                });
+            } catch (error) {
+                console.error("Error cargando datos:", error);
+            }
+        }
+
+        // 2. Ocultar/Mostrar el selector de mesa según el tipo de pedido
+        function toggleMesa() {
+            const tipo = document.getElementById('tipo_pedido').value;
+            const divMesa = document.getElementById('div_mesa');
+            if (tipo === 'Local') {
+                divMesa.style.display = 'flex';
+            } else {
+                divMesa.style.display = 'none';
+                document.getElementById('id_mesa').value = ""; // Limpiar selección
+            }
+        }
+
+        // 3. Enviar el Pedido Completo
+        async function enviarPedido(event) {
+            event.preventDefault();
+
+            // Recopilar los productos que tienen una cantidad mayor a 0
+            let detalles = [];
+            document.querySelectorAll('.cantidad-input').forEach(input => {
+                let cantidad = parseInt(input.value);
+                if (cantidad > 0) {
+                    detalles.push({
+                        id_producto: parseInt(input.getAttribute('data-id')),
+                        cantidad: cantidad
+                    });
+                }
+            });
+
+            if (detalles.length === 0) {
+                alert("Debes seleccionar al menos un producto del menú.");
+                return;
+            }
+
+            // Construir el JSON maestro
+            let id_mesa_val = document.getElementById('id_mesa').value;
+            const payload = {
+                id_cliente: parseInt(document.getElementById('id_cliente').value),
+                tipo_pedido: document.getElementById('tipo_pedido').value,
+                id_mesa: id_mesa_val ? parseInt(id_mesa_val) : null,
+                detalles: detalles
+            };
+
+            try {
+                let res = await fetch(`${IP_SERVER}/turnos`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.ok) {
+                    alert("¡Pedido enviado a cocina exitosamente!");
+                    document.getElementById('form-pedido').reset(); // Limpia cantidades
+                } else {
+                    let err = await res.json();
+                    alert("Error: " + err.detail);
+                }
+            } catch (error) {
+                console.error("Error enviando:", error);
+            }
+        }
+
+        // 4. Actualizar Estado (Despacho) - Funcionalidad que ya tenías
+        async function actualizarEstado(nuevoEstado) {
+            const idPedido = document.getElementById('id_pedido_actualizar').value;
+            if (!idPedido) return alert("Ingresa un número de pedido");
+
+            try {
+                const res = await fetch(`${IP_SERVER}/turnos/${idPedido}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ estado: nuevoEstado })
+                });
+
+                if (res.ok) {
+                    alert(`Pedido #${idPedido} marcado como ${nuevoEstado}`);
+                    document.getElementById('id_pedido_actualizar').value = '';
+                } else {
+                    alert("Error al actualizar. ¿Existe el pedido?");
+                }
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+        // Arrancar
+        cargarDatosIniciales();
+    </script>
+</body>
+</html>

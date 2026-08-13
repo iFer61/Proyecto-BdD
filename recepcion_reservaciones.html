@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recepción - Ingreso de Reservas</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; padding: 40px; background-color: #f4f6f9; display: flex; justify-content: center; }
+        .panel-formulario { width: 100%; max-width: 500px; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h2 { margin-top: 0; color: #2c3e50; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; }
+        .campo { margin-bottom: 20px; display: flex; flex-direction: column; }
+        label { font-weight: bold; margin-bottom: 8px; color: #34495e; }
+        input { padding: 12px; border: 1px solid #bdc3c7; border-radius: 5px; font-size: 1rem; }
+        button { background-color: #27ae60; color: white; padding: 15px; border: none; border-radius: 5px; font-size: 1.1rem; cursor: pointer; font-weight: bold; width: 100%; }
+        button:hover { background-color: #219653; }
+    </style>
+</head>
+<body>
+
+    <div class="panel-formulario">
+        <h2>Nueva Reservación</h2>
+        <form id="form-reserva" onsubmit="guardarReservacion(event)">
+            <div class="campo">
+                <label>Nombre del Cliente:</label>
+                <input type="text" id="nombre_cliente" required placeholder="Ej: Juan Pérez">
+            </div>
+            <div class="campo">
+                <label>Teléfono:</label>
+                <input type="tel" id="telefono_cliente" required placeholder="Ej: 0991234567">
+            </div>
+            
+            <hr style="border: 1px solid #ecf0f1; margin: 20px 0;">
+            
+            <div class="campo">
+                <label>Mesa a Reservar:</label>
+                <select id="id_mesa" required>
+                    <option value="">Cargando mesas disponibles...</option>
+                </select>
+            </div>
+            <div class="campo">
+                <label>Fecha y Hora:</label>
+                <input type="datetime-local" id="fecha_hora" required>
+            </div>
+            <div class="campo">
+                <label>Número de Personas:</label>
+                <input type="number" id="num_personas" required min="1" placeholder="Ej: 4">
+            </div>
+            <button type="submit">Confirmar Reserva</button>
+        </form>
+        <script>
+        const API_URL = "http://192.168.100.36:8000/reservaciones"; // Verifica que sea tu IP correcta
+
+        async function guardarReservacion(event) {
+            event.preventDefault();
+
+            // Construimos el objeto con los nuevos datos que espera FastAPI
+            const datos = {
+                nombre_cliente: document.getElementById('nombre_cliente').value,
+                telefono_cliente: document.getElementById('telefono_cliente').value,
+                id_mesa: parseInt(document.getElementById('id_mesa').value),
+                fecha_hora: document.getElementById('fecha_hora').value,
+                numero_personas: parseInt(document.getElementById('num_personas').value)
+            };
+
+            try {
+                const res = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(datos)
+                });
+
+                if (res.ok) {
+                    document.getElementById('form-reserva').reset();
+                    
+                    const btn = document.querySelector('button');
+                    const textoOriginal = btn.innerText;
+                    btn.innerText = "¡Reserva y Cliente Guardados!";
+                    btn.style.backgroundColor = "#2980b9";
+                    
+                    setTimeout(() => {
+                        btn.innerText = textoOriginal;
+                        btn.style.backgroundColor = "#27ae60";
+                    }, 2000);
+                } else {
+                    const errorJson = await res.json();
+                    alert("Error: " + errorJson.detail);
+                }
+            } catch (error) {
+                console.error("Error al enviar formulario:", error);
+            }
+        }
+    </script>
+    </div>
+
+    <script>
+        const API_URL_RESERVAS = "http://192.168.100.36:8000/reservaciones";
+        const API_URL_MESAS = "http://192.168.100.36:8000/mesas"; 
+
+        async function cargarMesas() {
+            try {
+                const res = await fetch(API_URL_MESAS);
+                if (!res.ok) throw new Error("Error al cargar mesas");
+                
+                const mesas = await res.json();
+                const selectMesa = document.getElementById('id_mesa');
+                
+                selectMesa.innerHTML = '<option value="">-- Seleccione una mesa --</option>';
+                
+                mesas.forEach(mesa => {
+                    const opcion = document.createElement('option');
+                    opcion.value = mesa.id_mesa;
+                    opcion.text = `Mesa ${mesa.numero_mesa} (Cap.: ${mesa.capacidad} personas)`;
+                    selectMesa.appendChild(opcion);
+                });
+            } catch (error) {
+                console.error(error);
+                document.getElementById('id_mesa').innerHTML = '<option value="">Error cargando mesas</option>';
+            }
+        }
+
+        async function guardarReservacion(event) {
+            event.preventDefault();
+
+            let fechaCruda = document.getElementById('fecha_hora').value;
+            let fechaMySQL = fechaCruda.replace('T', ' ') + ':00'; 
+
+            const datos = {
+                nombre_cliente: document.getElementById('nombre_cliente').value,
+                telefono_cliente: document.getElementById('telefono_cliente').value,
+                id_mesa: parseInt(document.getElementById('id_mesa').value),
+                fecha_hora: fechaMySQL,
+                numero_personas: parseInt(document.getElementById('num_personas').value)
+            };
+
+            try {
+                const res = await fetch(API_URL_RESERVAS, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(datos)
+                });
+
+                if (res.ok) {
+                    document.getElementById('form-reserva').reset();
+                    alert("¡Reservación guardada correctamente!");
+                } else {
+                    const errorJson = await res.json();
+                    alert("Error: " + errorJson.detail);
+                }
+            } catch (error) {
+                console.error("Error:", error);
+            }
+        }
+
+        cargarMesas();
+    </script>
+</body>
+</html>
+</body>
+</html>

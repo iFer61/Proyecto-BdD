@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pantalla de Turnos</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            height: 100vh;
+            background-color: #121212;
+            color: white;
+        }
+        .columna {
+            flex: 1;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .preparacion {
+            background-color: #2c3e50;
+            border-right: 5px solid #1a252f;
+        }
+        .listos {
+            background-color: #27ae60;
+        }
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 2rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        .lista-turnos {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+        }
+        .turno-card {
+            background-color: rgba(255, 255, 255, 0.1);
+            font-size: 5rem;
+            font-weight: bold;
+            padding: 20px 40px;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="columna preparacion">
+        <h1>En Preparación</h1>
+        <div class="lista-turnos" id="contenedor-preparacion">
+            </div>
+    </div>
+
+    <div class="columna listos">
+        <h1>Listos</h1>
+        <div class="lista-turnos" id="contenedor-listos">
+            </div>
+    </div>
+
+    <script>
+        // URL de tu servidor FastAPI
+        const API_URL = "http://192.168.100.36:8000/turnos";
+
+        async function obtenerTurnos() {
+            try {
+                const respuesta = await fetch(API_URL);
+                if (!respuesta.ok) throw new Error("Error en la red");
+                
+                const turnos = await respuesta.json();
+                actualizarPantalla(turnos);
+            } catch (error) {
+                console.error("Error obteniendo turnos:", error);
+            }
+        }
+
+        function actualizarPantalla(turnos) {
+            const divPreparacion = document.getElementById('contenedor-preparacion');
+            const divListos = document.getElementById('contenedor-listos');
+
+            // Limpiamos la pantalla antes de dibujar los nuevos datos
+            divPreparacion.innerHTML = '';
+            divListos.innerHTML = '';
+
+            turnos.forEach(turno => {
+                const elementoTurno = document.createElement('div');
+                elementoTurno.className = 'turno-card';
+                // Asumimos que el backend devuelve id_pedido basándonos en tu tabla SQL
+                elementoTurno.innerText = turno.id_pedido; 
+
+                if (turno.estado_pedido === 'En Preparacion') {
+                    divPreparacion.appendChild(elementoTurno);
+                } else if (turno.estado_pedido === 'Listo_Para_Recoger') {
+                    divListos.appendChild(elementoTurno);
+                }
+            });
+        }
+
+        // Ejecutar el POLLING cada 2 segundos (2000 milisegundos)
+        setInterval(obtenerTurnos, 2000);
+        
+        // Ejecutar una vez al cargar la página para no esperar los primeros 2 segundos
+        obtenerTurnos();
+    </script>
+</body>
+</html>

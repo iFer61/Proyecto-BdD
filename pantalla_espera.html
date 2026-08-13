@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión Interna de Mesas</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 30px; background-color: #f8f9fa; color: #333; }
+        .contenedor { max-width: 1200px; margin: 0 auto; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        h1 { color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 10px; margin-top: 0; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid #e0e0e0; }
+        th { background-color: #f1f4f8; color: #2c3e50; font-weight: bold; }
+        tr:hover { background-color: #f9fbfd; }
+        .btn-liberar { background-color: #e74c3c; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; transition: background 0.2s; }
+        .btn-liberar:hover { background-color: #c0392b; }
+        .mesa-tag { background-color: #3498db; color: white; padding: 5px 10px; border-radius: 12px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="contenedor">
+        <h1>Control de Mesas Ocupadas</h1>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID Reserva</th>
+                    <th>Cliente</th>
+                    <th>Mesa</th>
+                    <th>Hora</th>
+                    <th>Estado Actual</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody id="tabla-cuerpo">
+                </tbody>
+        </table>
+    </div>
+
+    <script>
+        const API_URL = "http://192.168.100.36:8000/reservaciones"; // Confirma tu IP local
+
+        async function cargarReservaciones() {
+            try {
+                const res = await fetch(API_URL);
+                if (!res.ok) throw new Error("Error obteniendo datos");
+                const datos = await res.json();
+                
+                const cuerpo = document.getElementById('tabla-cuerpo');
+                cuerpo.innerHTML = ''; 
+
+                datos.forEach(r => {
+                    const soloHora = r.fecha_hora.split(' ')[1] || r.fecha_hora;
+
+                    const fila = document.createElement('tr');
+                    fila.innerHTML = `
+                        <td>#${r.id_reserva}</td>
+                        <td><strong>${r.cliente}</strong></td>
+                        <td><span class="mesa-tag">Mesa ${r.numero_mesa}</span></td>
+                        <td>${soloHora}</td>
+                        <td>${r.estado}</td>
+                        <td>
+                            <button class="btn-liberar" onclick="liberarMesa(${r.id_reserva})">
+                                ✓ Cliente Terminó
+                            </button>
+                        </td>
+                    `;
+                    cuerpo.appendChild(fila);
+                });
+            } catch (error) {
+                console.error("Error al cargar la tabla:", error);
+            }
+        }
+
+        async function liberarMesa(idReserva) {
+            // Un pequeño cuadro de confirmación para evitar clics accidentales
+            if (!confirm(`¿Estás seguro de liberar la mesa de la reserva #${idReserva}?`)) {
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_URL}/${idReserva}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ estado: "Finalizada" })
+                });
+
+                if (res.ok) {
+                    // Si el servidor confirma, recargamos la tabla de inmediato
+                    cargarReservaciones();
+                } else {
+                    alert("Hubo un error al intentar liberar la mesa.");
+                }
+            } catch (error) {
+                console.error("Error en la petición:", error);
+            }
+        }
+
+        // Mantenemos el polling para que si un compañero ingresa una reserva
+        // en otra computadora, aparezca sola aquí sin recargar.
+        setInterval(cargarReservaciones, 5000); // 5 segundos está perfecto para uso interno
+        cargarReservaciones(); 
+    </script>
+</body>
+</html>

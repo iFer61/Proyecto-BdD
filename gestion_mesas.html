@@ -1,5 +1,110 @@
 <!DOCTYPE html>
 <html lang="es">
+<style>
+        /* Variables de color para mantener consistencia */
+        :root {
+            --bg-main: #f4f6f9;
+            --text-dark: #2c3e50;
+            --libre-bg: #e8f5e9;
+            --libre-border: #4caf50;
+            --ocupada-bg: #ffebee;
+            --ocupada-border: #f44336;
+            --reservada-bg: #fff8e1;
+            --reservada-border: #ffc107;
+        }
+
+        /* Reseteo básico y tipografía de sistema para máxima legibilidad */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-dark);
+            margin: 0;
+            padding: 20px;
+        }
+
+        /* Encabezado sólido y corporativo */
+        header {
+            background-color: #34495e;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 6px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 22px;
+            letter-spacing: 0.5px;
+        }
+
+        /* Sistema de cuadrícula (Grid) para aprovechar monitores grandes */
+        #grid-mesas {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        /* Estructura base de las tarjetas de mesas */
+        .tarjeta-mesa {
+            background: white;
+            border-left: 8px solid #ccc; /* Borde grueso para indicar el estado visualmente */
+            border-radius: 6px;
+            padding: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: transform 0.1s ease;
+        }
+
+        .tarjeta-mesa h2 {
+            margin: 0 0 10px 0;
+            font-size: 20px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 5px;
+        }
+
+        .tarjeta-mesa p {
+            margin: 8px 0;
+            font-size: 15px;
+        }
+
+        /* Colores dinámicos inyectados por tu JavaScript */
+        .mesa-libre {
+            background-color: var(--libre-bg);
+            border-left-color: var(--libre-border);
+        }
+
+        .mesa-ocupada {
+            background-color: var(--ocupada-bg);
+            border-left-color: var(--ocupada-border);
+        }
+
+        .mesa-reservada {
+            background-color: var(--reservada-bg);
+            border-left-color: var(--reservada-border);
+        }
+
+        /* Botón de acción grande y fácil de presionar (Pensado para pantallas táctiles) */
+        button {
+            margin-top: 15px;
+            padding: 12px;
+            background-color: #e53935;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: #c62828;
+        }
+    </style>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -20,37 +125,29 @@
     </main>
 
     <script>
-        // Configura la IP de tu servidor (ajusta si usas la IP de tu máquina)
-        // La URL base debe apuntar solo a la raíz del servidor
+        // 1. Apuntamos a la raíz de tu servidor local
         const API_URL = 'http://localhost:8000';
 
-        // La llamada fetch debe tener solo el nombre exacto del endpoint
-        const respuesta = await fetch(`${API_URL}/estado-mesas`);
-
-        // Función principal para cargar el estado de las mesas
+        // 2. Función principal
         async function cargarMesas() {
             try {
+                // Aquí definimos "respuesta" para que la siguiente línea no falle
+                const respuesta = await fetch(`${API_URL}/estado-mesas`);
                 const mesas = await respuesta.json();
                 
                 const contenedor = document.getElementById('grid-mesas');
                 contenedor.innerHTML = ''; // Limpiar antes de recargar
 
                 mesas.forEach(mesa => {
-                    // Crear la tarjeta de la mesa
                     const tarjeta = document.createElement('div');
-                    
-                    // Asignamos una clase según el estado para que puedas darle color en tu CSS
-                    // Ej: .mesa-libre { background: green; } .mesa-ocupada { background: red; }
                     tarjeta.className = `tarjeta-mesa mesa-${mesa.estado.toLowerCase()}`;
                     
-                    // Contenido interno de la tarjeta
                     tarjeta.innerHTML = `
                         <h2>Mesa ${mesa.numero_mesa}</h2>
                         <p>Capacidad: ${mesa.capacidad} personas</p>
                         <p>Estado: <strong>${mesa.estado}</strong></p>
                     `;
 
-                    // Si la mesa está ocupada, agregamos el botón para cobrar y liberarla
                     if (mesa.estado === 'Ocupada') {
                         const botonCobrar = document.createElement('button');
                         botonCobrar.innerText = 'Cobrar y Liberar';
@@ -62,27 +159,22 @@
                 });
             } catch (error) {
                 console.error("Error al cargar las mesas:", error);
-                alert("No se pudo conectar con el servidor para cargar las mesas.");
+                alert("Verifica que Uvicorn esté encendido.");
             }
         }
 
-        // Función para ejecutar el cobro y liberar la mesa
+        // 3. Función para cobrar
         async function cobrarMesa(idMesa) {
-            if (!confirm(`¿Estás seguro de que deseas cobrar y liberar la mesa ${idMesa}?`)) {
-                return;
-            }
+            if (!confirm(`¿Estás seguro de cobrar y liberar la mesa ${idMesa}?`)) return;
 
             try {
                 const respuesta = await fetch(`${API_URL}/mesas/${idMesa}/cobrar`, {
                     method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    }
+                    headers: { 'Content-Type': 'application/json' }
                 });
 
                 if (respuesta.ok) {
-                    // Si el cobro fue exitoso, recargamos la vista automáticamente
-                    cargarMesas();
+                    cargarMesas(); // Recargamos para ver la mesa libre
                 } else {
                     const errorData = await respuesta.json();
                     alert(`Error: ${errorData.detail}`);
@@ -92,11 +184,8 @@
             }
         }
 
-        // Cargar las mesas inmediatamente al abrir la página
+        // 4. Ejecutar al cargar la página
         document.addEventListener('DOMContentLoaded', cargarMesas);
-        
-        // (Opcional) Recargar las mesas cada 10 segundos para mantener la pantalla actualizada
-        setInterval(cargarMesas, 10000);
     </script>
 </body>
 </html>

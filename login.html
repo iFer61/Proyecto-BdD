@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UMA Restaurante | Acceso</title>
+    <style>
+        :root {
+            --azul-marino: #0b3d70;
+            --rojo-carmesi: #E51636;
+            --blanco-humo: #FAFAFA;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--blanco-humo);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .auth-container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(11, 61, 112, 0.1);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        h2 { color: var(--azul-marino); margin-top: 0; }
+        
+        .tabs { display: flex; margin-bottom: 20px; border-bottom: 2px solid #e2e8f0; }
+        .tab { flex: 1; padding: 10px; cursor: pointer; font-weight: bold; color: #7f8c8d; }
+        .tab.activa { color: var(--rojo-carmesi); border-bottom: 2px solid var(--rojo-carmesi); margin-bottom: -2px; }
+
+        input {
+            width: 90%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 16px;
+            outline: none;
+        }
+        input:focus { border-color: var(--azul-marino); }
+
+        button {
+            background-color: var(--rojo-carmesi);
+            color: white;
+            padding: 15px;
+            border: none;
+            border-radius: 50px;
+            width: 100%;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        button:hover { transform: translateY(-2px); }
+
+        .form-section { display: none; }
+        .form-section.activa { display: block; }
+    </style>
+</head>
+<body>
+
+    <div class="auth-container">
+        <h2>Bienvenido a UMA</h2>
+        
+        <div class="tabs">
+            <div class="tab activa" onclick="cambiarTab('login')">Ingresar</div>
+            <div class="tab" onclick="cambiarTab('registro')">Crear Cuenta</div>
+        </div>
+
+        <!-- FORMULARIO DE LOGIN -->
+        <form id="form-login" class="form-section activa" onsubmit="procesarLogin(event)">
+            <p style="color: #4a5568; font-size: 14px;">Ingresa con tu número de teléfono registrado.</p>
+            <input type="tel" id="login_telefono" placeholder="Tu número de teléfono" required>
+            <button type="submit">Iniciar Sesión</button>
+        </form>
+
+        <!-- FORMULARIO DE REGISTRO -->
+        <form id="form-registro" class="form-section" onsubmit="procesarRegistro(event)">
+            <input type="text" id="reg_nombre" placeholder="Nombre completo" required>
+            <input type="tel" id="reg_telefono" placeholder="Número de teléfono" required>
+            <input type="email" id="reg_email" placeholder="Correo electrónico (Opcional)">
+            <button type="submit">Registrarme</button>
+        </form>
+    </div>
+
+    <script>
+        const API_URL = "http://192.168.100.36:8000";
+
+        // Redirigir si ya está logueado
+        if (localStorage.getItem('uma_sesion')) {
+            window.location.href = 'recepcion_reservaciones.html';
+        }
+
+        function cambiarTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('activa'));
+            document.querySelectorAll('.form-section').forEach(f => f.classList.remove('activa'));
+            
+            if (tab === 'login') {
+                document.querySelectorAll('.tab')[0].classList.add('activa');
+                document.getElementById('form-login').classList.add('activa');
+            } else {
+                document.querySelectorAll('.tab')[1].classList.add('activa');
+                document.getElementById('form-registro').classList.add('activa');
+            }
+        }
+
+        async function procesarLogin(e) {
+            e.preventDefault();
+            const telefono = document.getElementById('login_telefono').value;
+            
+            try {
+                const res = await fetch(`${API_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ telefono: telefono })
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    localStorage.setItem('uma_sesion', JSON.stringify(data.usuario));
+                    window.location.href = 'recepcion_reservaciones.html';
+                } else {
+                    const err = await res.json();
+                    alert(err.detail);
+                }
+            } catch (error) {
+                alert("Error de conexión al servidor.");
+            }
+        }
+
+        async function procesarRegistro(e) {
+            e.preventDefault();
+            const payload = {
+                nombre: document.getElementById('reg_nombre').value,
+                telefono: document.getElementById('reg_telefono').value,
+                email: document.getElementById('reg_email').value || null
+            };
+            
+            try {
+                const res = await fetch(`${API_URL}/auth/registro`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    localStorage.setItem('uma_sesion', JSON.stringify(data.usuario));
+                    window.location.href = 'recepcion_reservaciones.html';
+                } else {
+                    const err = await res.json();
+                    alert(err.detail);
+                }
+            } catch (error) {
+                alert("Error de conexión al servidor.");
+            }
+        }
+    </script>
+</body>
+</html>

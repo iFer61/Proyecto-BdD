@@ -48,6 +48,15 @@ class TurnoUpdate(BaseModel):
 # ---------------------------------------------------------
 # MODELOS DE DATOS PARA RESERVACIONES
 # ---------------------------------------------------------
+class LoginCliente(BaseModel):
+    telefono: str
+
+class RegistroCliente(BaseModel):
+    nombre: str
+    telefono: str
+    email: Optional[str] = None
+    direccion: Optional[str] = None
+
 class MesaResponse(BaseModel):
     id_mesa: int
     numero_mesa: int
@@ -144,6 +153,47 @@ def obtener_calculadora(tipo_pedido: str) -> CalculadoraPedido:
 # ---------------------------------------------------------
 # ENDPOINTS
 # ---------------------------------------------------------
+
+@app.post("/auth/login")
+def login_cliente(datos: LoginCliente):
+    """Verifica si el cliente existe y le da acceso."""
+    conn = get_db_connection()
+    if not conn: raise HTTPException(status_code=500, detail="Error de BD")
+    try:
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("SELECT id_cliente, nombre, telefono, email, direccion_default FROM Clientes WHERE telefono = %s", (datos.telefono,))
+        cliente = cursor.fetchone()
+        
+        if cliente:
+            return {"acceso": True, "usuario": cliente}
+        else:
+            raise HTTPException(status_code=401, detail="Número no registrado. Por favor, regístrate.")
+    finally:
+        cursor.close(), conn.close()
+
+@app.post("/auth/registro")
+def registro_cliente(datos: RegistroCliente):
+    """Registra un nuevo cliente para darle acceso inmediato."""
+    conn = get_db_connection()
+    if not conn: raise HTTPException(status_code=500, detail="Error de BD")
+    try:
+        cursor = conn.cursor()
+        # Verificar que no exista ya
+        cursor.execute("SELECT id_cliente FROM Clientes WHERE telefono = %s", (datos.telefono,))
+        if cursor.fetchone():
+            raise HTTPException(status_code=400, detail="Este teléfono ya está registrado.")
+            
+        sql = "INSERT INTO Clientes (nombre, telefono, email, direccion_default) VALUES (%s, %s, %s, %s)"
+        cursor.execute(sql, (datos.nombre, datos.telefono, datos.email, datos.direccion))
+        id_nuevo = cursor.lastrowid
+        conn.commit()
+        
+        return {
+            "acceso": True, 
+            "usuario": {"id_cliente": id_nuevo, "nombre": datos.nombre, "telefono": datos.telefono}
+        }
+    finally:
+        cursor.close(), conn.close()
 
 @app.post("/turnos")
 def crear_pedido_completo(pedido: PedidoCompleto):

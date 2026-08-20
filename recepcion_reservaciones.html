@@ -1,6 +1,14 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+    <script>
+        // Bloqueo de ruta: Si no hay sesión, patada al login
+        const sesion = JSON.parse(localStorage.getItem('uma_sesion'));
+        if (!sesion) {
+            window.location.href = 'login.html';
+        }
+    </script>
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>UMA Restaurante | Reservaciones</title>
@@ -153,6 +161,8 @@
         @media (max-width: 600px) { .grid-inputs { grid-template-columns: 1fr; } }
     </style>
 </head>
+
+
 <body>
 
     <div class="panel-formulario">
@@ -310,8 +320,8 @@
             const btn = document.getElementById('btn-confirmar');
 
             const datos = {
-                nombre_cliente: document.getElementById('nombre_cliente').value,
-                telefono_cliente: document.getElementById('telefono_cliente').value,
+                nombre_cliente: sesion.nombre,
+                telefono_cliente: sesion.telefono,
                 id_mesa: parseInt(idMesaInput),
                 fecha_hora: fechaMySQL,
                 numero_personas: parseInt(document.getElementById('num_personas').value)

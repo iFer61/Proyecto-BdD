@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UMA Restaurante | Tu Pedido</title>
+    <style>
+        :root {
+            --azul-marino: #0b3d70;
+            --rojo-carmesi: #E51636;
+            --blanco-humo: #FAFAFA;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--blanco-humo);
+            color: var(--azul-marino);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Cabecera corporativa */
+        header {
+            background-color: var(--azul-marino);
+            color: white;
+            padding: 20px 40px;
+            font-size: 28px;
+            font-weight: 900;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Pantalla de reposo (Publicidad) */
+        #pantalla-reposo {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        #pantalla-reposo h1 { font-size: 50px; color: var(--rojo-carmesi); }
+        #pantalla-reposo p { font-size: 24px; color: #4a5568; }
+
+        /* Pantalla activa (El ticket en vivo) */
+        #pantalla-activa {
+            display: none; /* Oculto por defecto */
+            flex: 1;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        h2 { font-size: 36px; border-bottom: 3px solid var(--rojo-carmesi); padding-bottom: 10px; margin-top: 0; }
+
+        .lista-items {
+            flex: 1;
+            overflow-y: auto;
+            font-size: 24px;
+        }
+
+        .item-fila {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 0;
+            border-bottom: 1px dashed #cbd5e0;
+        }
+
+        .item-nombre { font-weight: bold; }
+        .item-precio { color: #4a5568; }
+
+        .total-zona {
+            background-color: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 -4px 15px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 40px;
+            font-weight: 900;
+        }
+
+        .total-monto { color: #27ae60; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div>UMA Restaurante</div>
+        <div style="font-size: 18px; font-weight: normal;">¡Bienvenido!</div>
+    </header>
+
+    <div id="pantalla-reposo">
+        <h1>Velocidad y Sabor</h1>
+        <p>Tu pedido aparecerá aquí en un momento...</p>
+    </div>
+
+    <div id="pantalla-activa">
+        <h2>Detalle de tu orden</h2>
+        
+        <div class="lista-items" id="lista-orden">
+            <!-- Los items aparecerán aquí mágicamente -->
+        </div>
+
+        <div class="total-zona">
+            <div>Total Acumulado:</div>
+            <div class="total-monto">$<span id="monto-vivo">0.00</span></div>
+        </div>
+    </div>
+
+    <script>
+        // Escuchamos continuamente los cambios que hace la ventana de la caja registradora
+        window.addEventListener('storage', (event) => {
+            if (event.key === 'uma_orden_vivo') {
+                const orden = JSON.parse(event.newValue);
+                actualizarVisualizacion(orden);
+            }
+        });
+
+        function actualizarVisualizacion(orden) {
+            const reposo = document.getElementById('pantalla-reposo');
+            const activa = document.getElementById('pantalla-activa');
+            const lista = document.getElementById('lista-orden');
+            const montoVivo = document.getElementById('monto-vivo');
+
+            // Si el cajero borró todo o acaba de enviar el pedido, volvemos a la pantalla de espera
+            if (!orden || orden.items.length === 0) {
+                reposo.style.display = 'flex';
+                activa.style.display = 'none';
+                return;
+            }
+
+            // Si hay productos, mostramos la cuenta
+            reposo.style.display = 'none';
+            activa.style.display = 'flex';
+            lista.innerHTML = '';
+
+            let total = 0;
+
+            orden.items.forEach(item => {
+                const subtotalItem = item.cantidad * item.precio;
+                total += subtotalItem;
+
+                lista.innerHTML += `
+                    <div class="item-fila">
+                        <div class="item-nombre">${item.cantidad}x ${item.nombre}</div>
+                        <div class="item-precio">$${subtotalItem.toFixed(2)}</div>
+                    </div>
+                `;
+            });
+
+            montoVivo.innerText = total.toFixed(2);
+        }
+
+        // Limpiar el estado al cargar la página por primera vez
+        localStorage.removeItem('uma_orden_vivo');
+    </script>
+</body>
+</html>

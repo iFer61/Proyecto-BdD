@@ -5,26 +5,122 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Caja y Toma de Pedidos</title>
     <style>
+        :root {
+            --azul-marino: #0b3d70;
+            --rojo-carmesi: #E51636;
+            --blanco-humo: #FAFAFA;
+            --texto-gris: #4a5568;
+        }
+
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; background-color: #ecf0f1; display: flex; gap: 20px;}
-        .panel { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .panel { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
         .panel-izquierdo { flex: 2; }
         .panel-derecho { flex: 1; }
-        h2 { color: #2c3e50; margin-top: 0; border-bottom: 2px solid #3498db; padding-bottom: 10px; }
+        h2 { color: var(--azul-marino); margin-top: 0; border-bottom: 2px solid var(--rojo-carmesi); padding-bottom: 10px; }
+        
         .campo { margin-bottom: 15px; display: flex; flex-direction: column; }
-        label { font-weight: bold; margin-bottom: 5px; color: #34495e; }
-        select, input { padding: 10px; border: 1px solid #bdc3c7; border-radius: 5px; font-size: 1rem; }
+        label { font-weight: bold; margin-bottom: 5px; color: var(--azul-marino); font-size: 14px;}
+        select, input { padding: 12px; border: 1px solid #bdc3c7; border-radius: 8px; font-size: 1rem; transition: all 0.3s; outline: none;}
+        input:focus, select:focus { border-color: var(--azul-marino); }
         
-        /* Estilos del Menú */
-        .producto-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee; }
-        .producto-info { flex: 1; }
-        .producto-precio { font-weight: bold; color: #27ae60; margin-right: 15px; }
-        .cantidad-input { width: 60px; text-align: center; }
+        /* --- NUEVO SISTEMA DE MENÚ VISUAL --- */
+        .header-menu {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 30px;
+            margin-bottom: 15px;
+        }
+
+        .header-menu h3 { margin: 0; color: var(--azul-marino); }
         
-        button { background-color: #3498db; color: white; padding: 15px; border: none; border-radius: 5px; font-size: 1.1rem; cursor: pointer; font-weight: bold; width: 100%; margin-top: 20px;}
-        button:hover { background-color: #2980b9; }
+        #buscador-menu {
+            padding: 8px 15px;
+            border-radius: 20px;
+            border: 1px solid #bdc3c7;
+            width: 250px;
+        }
+
+        .grid-menu {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .tarjeta-producto {
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 12px;
+            text-align: center;
+            background: white;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .tarjeta-producto:hover {
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border-color: var(--azul-marino);
+        }
+
+        .tarjeta-producto img {
+            width: 100%;
+            height: 90px;
+            object-fit: cover;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            background-color: #f0f2f5;
+        }
+
+        .tarjeta-producto h4 { margin: 0 0 5px 0; font-size: 15px; color: var(--azul-marino); }
+        .tarjeta-producto p { margin: 0 0 12px 0; color: #27ae60; font-weight: 900; font-size: 16px;}
         
-        .btn-listo { background-color: #f39c12; }
-        .btn-entregar { background-color: #27ae60; }
+        /* Controles táctiles +/- */
+        .controles-cantidad {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 5px;
+        }
+
+        .btn-cant { 
+            background: white; 
+            border: 1px solid #dcdde1; 
+            border-radius: 6px; 
+            width: 30px; 
+            height: 30px; 
+            font-weight: bold; 
+            color: var(--azul-marino); 
+            cursor: pointer;
+            transition: background 0.1s;
+        }
+        
+        .btn-cant:active { background: var(--rojo-carmesi); color: white; border-color: var(--rojo-carmesi); }
+        
+        .cantidad-input { 
+            width: 40px; 
+            text-align: center; 
+            border: none; 
+            background: transparent; 
+            font-weight: bold; 
+            font-size: 16px;
+            padding: 0;
+        }
+        
+        /* --- BOTONES Y EXTRAS --- */
+        button[type="submit"] { background-color: var(--rojo-carmesi); color: white; padding: 15px; border: none; border-radius: 8px; font-size: 1.1rem; cursor: pointer; font-weight: bold; width: 100%; margin-top: 20px;}
+        button[type="submit"]:hover { background-color: #c4122d; }
+        
+        .btn-listo { background-color: #f39c12; color: white; padding: 12px; border:none; border-radius: 8px; width: 100%; cursor: pointer; font-weight: bold; margin-bottom: 10px;}
+        .btn-entregar { background-color: #27ae60; color: white; padding: 12px; border:none; border-radius: 8px; width: 100%; cursor: pointer; font-weight: bold;}
+
+        #ticket-resultado { display: none; background: #e8f8f5; border: 2px dashed #27ae60; padding: 20px; border-radius: 8px; margin-top: 20px; text-align: center; }
     </style>
 </head>
 <body>
@@ -33,11 +129,26 @@
         <h2>Ingresar Nuevo Pedido</h2>
         <form id="form-pedido" onsubmit="enviarPedido(event)">
             
+            <div class="campo" style="background-color: #f8f9fa; padding: 10px; border-radius: 8px; border: 1px solid #e0e0e0;">
+                <label>Selección Rápida de Clientes:</label>
+                <select id="selector_rapido">
+                    <option value="">-- Escribir datos manualmente abajo --</option>
+                </select>
+            </div>
+
             <div style="display: flex; gap: 15px;">
                 <div class="campo" style="flex: 1;">
-                    <label>Cliente:</label>
-                    <select id="id_cliente" required><option>Cargando...</option></select>
+                    <label>Teléfono Cliente:</label>
+                    <input type="tel" id="telefono_cliente" required placeholder="Ej: 099...">
+                    <div id="feedback-telefono" style="font-size: 12px; color: var(--texto-gris); margin-top: 5px;">Ingresa para buscar</div>
                 </div>
+                <div class="campo" style="flex: 1;">
+                    <label>Nombre:</label>
+                    <input type="text" id="nombre_cliente" required placeholder="Nombre del cliente">
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 15px;">
                 <div class="campo" style="flex: 1;">
                     <label>Tipo de Pedido:</label>
                     <select id="tipo_pedido" onchange="toggleMesa()" required>
@@ -52,12 +163,24 @@
                 </div>
             </div>
 
-            <h3 style="margin-top: 20px; color: #2c3e50;">Selección de Menú</h3>
-            <div id="contenedor-menu">
-                </div>
+            <div class="header-menu">
+                <h3>Selección de Menú</h3>
+                <!-- NUEVO: Buscador en tiempo real -->
+                <input type="text" id="buscador-menu" placeholder="🔍 Buscar producto..." onkeyup="filtrarMenu()">
+            </div>
+            
+            <!-- NUEVO: Cuadrícula Visual -->
+            <div id="contenedor-menu" class="grid-menu"></div>
 
-            <button type="submit">Enviar Orden a Cocina</button>
+            <button type="submit" id="btn-enviar">Enviar Orden a Cocina</button>
         </form>
+
+        <div id="ticket-resultado">
+            <h3 style="color: #27ae60; margin: 0 0 10px 0;">¡Pedido #<span id="ticket-id"></span> Registrado!</h3>
+            <p style="margin: 5px 0;">Subtotal Comida: $<span id="ticket-subtotal"></span></p>
+            <p style="margin: 5px 0; font-weight: bold; font-size: 1.4rem;">Total a Cobrar: $<span id="ticket-total"></span></p>
+            <p style="margin: 5px 0; font-size: 0.9rem; color: #7f8c8d;">Modalidad: <span id="ticket-tipo"></span></p>
+        </div>
     </div>
 
     <div class="panel panel-derecho">
@@ -74,45 +197,129 @@
     </div>
 
     <script>
-        const IP_SERVER = "http://192.168.100.36:8000"; // Asegúrate de que sea tu IP correcta
+        const IP_SERVER = "http://192.168.100.36:8000";
 
-        // 1. Carga inicial de datos (Clientes, Mesas y Menú)
+        // --- Carga Inicial ---
         async function cargarDatosIniciales() {
             try {
-                // Cargar Clientes
                 let resC = await fetch(`${IP_SERVER}/clientes`);
                 let clientes = await resC.json();
-                let selCliente = document.getElementById('id_cliente');
-                selCliente.innerHTML = '';
-                clientes.forEach(c => selCliente.innerHTML += `<option value="${c.id_cliente}">${c.nombre}</option>`);
+                let selRapido = document.getElementById('selector_rapido');
+                clientes.forEach(c => {
+                    selRapido.innerHTML += `<option value="${c.telefono}" data-nombre="${c.nombre}">${c.nombre} (${c.telefono})</option>`;
+                });
 
-                // Cargar Mesas
                 let resM = await fetch(`${IP_SERVER}/mesas`);
                 let mesas = await resM.json();
                 let selMesa = document.getElementById('id_mesa');
                 selMesa.innerHTML = '<option value="">-- Sin Mesa --</option>';
                 mesas.forEach(m => selMesa.innerHTML += `<option value="${m.id_mesa}">Mesa ${m.numero_mesa}</option>`);
 
-                // Cargar Menú
                 let resP = await fetch(`${IP_SERVER}/menu`);
                 let menu = await resP.json();
                 let divMenu = document.getElementById('contenedor-menu');
                 divMenu.innerHTML = '';
+                
                 menu.forEach(prod => {
+                    // Nota: Usamos una imagen de placeholder, puedes cambiar el src por tus imágenes reales luego
                     divMenu.innerHTML += `
-                        <div class="producto-item">
-                            <div class="producto-info">${prod.nombre}</div>
-                            <div class="producto-precio">$${prod.precio.toFixed(2)}</div>
-                            <input type="number" class="cantidad-input" data-id="${prod.id_producto}" min="0" value="0">
+                        <div class="tarjeta-producto" data-nombre="${prod.nombre.toLowerCase()}">
+                            <img src="https://via.placeholder.com/150x90/e0e0e0/4a5568?text=${prod.nombre}" alt="${prod.nombre}">
+                            <h4>${prod.nombre}</h4>
+                            <p>$${prod.precio.toFixed(2)}</p>
+                            <div class="controles-cantidad">
+                                <button type="button" class="btn-cant" onclick="cambiarCantidad(${prod.id_producto}, -1)">-</button>
+                                <input type="number" id="cant-${prod.id_producto}" class="cantidad-input" data-id="${prod.id_producto}" data-nombre="${prod.nombre}" data-precio="${prod.precio}" min="0" value="0" readonly>
+                                <button type="button" class="btn-cant" onclick="cambiarCantidad(${prod.id_producto}, 1)">+</button>
+                            </div>
                         </div>
                     `;
                 });
+
             } catch (error) {
                 console.error("Error cargando datos:", error);
             }
         }
 
-        // 2. Ocultar/Mostrar el selector de mesa según el tipo de pedido
+        // --- NUEVO: Función para los botones +/- ---
+        function cambiarCantidad(idProducto, incremento) {
+            let input = document.getElementById(`cant-${idProducto}`);
+            let nuevaCantidad = parseInt(input.value) + incremento;
+            
+            if (nuevaCantidad >= 0) {
+                input.value = nuevaCantidad;
+                transmitirOrdenEnVivo(); // Actualiza la pantalla del cliente
+            }
+        }
+
+        // --- NUEVO: Buscador en Tiempo Real ---
+        function filtrarMenu() {
+            let texto = document.getElementById('buscador-menu').value.toLowerCase();
+            let tarjetas = document.querySelectorAll('.tarjeta-producto');
+            
+            tarjetas.forEach(tarjeta => {
+                let nombreProducto = tarjeta.getAttribute('data-nombre');
+                if (nombreProducto.includes(texto)) {
+                    tarjeta.style.display = 'flex';
+                } else {
+                    tarjeta.style.display = 'none';
+                }
+            });
+        }
+
+        // --- Sincronización y Búsqueda de Clientes (Se mantiene igual) ---
+        document.getElementById('selector_rapido').addEventListener('change', function() {
+            const telefonoInput = document.getElementById('telefono_cliente');
+            const nombreInput = document.getElementById('nombre_cliente');
+            const feedback = document.getElementById('feedback-telefono');
+
+            if (this.value) {
+                const nombreSeleccionado = this.options[this.selectedIndex].getAttribute('data-nombre');
+                telefonoInput.value = this.value;
+                nombreInput.value = nombreSeleccionado;
+                nombreInput.style.borderColor = "#27ae60";
+                feedback.innerText = "Cliente cargado";
+                feedback.style.color = "#27ae60";
+            } else {
+                telefonoInput.value = "";
+                nombreInput.value = "";
+                nombreInput.style.borderColor = "#bdc3c7";
+                feedback.innerText = "Ingresa para buscar";
+                feedback.style.color = "var(--texto-gris)";
+            }
+        });
+
+        document.getElementById('telefono_cliente').addEventListener('blur', async function() {
+            if (document.getElementById('selector_rapido').value === this.value) return;
+
+            const telefono = this.value.trim();
+            const feedback = document.getElementById('feedback-telefono');
+            const inputNombre = document.getElementById('nombre_cliente');
+
+            if (telefono.length >= 9) {
+                feedback.innerText = "Buscando...";
+                try {
+                    const res = await fetch(`${IP_SERVER}/clientes/buscar/${telefono}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data.encontrado) {
+                            inputNombre.value = data.nombre;
+                            inputNombre.style.borderColor = "#27ae60";
+                            feedback.innerText = "Cliente encontrado";
+                            feedback.style.color = "#27ae60";
+                        } else {
+                            inputNombre.value = "";
+                            inputNombre.style.borderColor = "#bdc3c7";
+                            feedback.innerText = "Cliente nuevo";
+                            feedback.style.color = "var(--texto-gris)";
+                        }
+                    }
+                } catch (error) {
+                    feedback.innerText = "";
+                }
+            }
+        });
+
         function toggleMesa() {
             const tipo = document.getElementById('tipo_pedido').value;
             const divMesa = document.getElementById('div_mesa');
@@ -120,15 +327,30 @@
                 divMesa.style.display = 'flex';
             } else {
                 divMesa.style.display = 'none';
-                document.getElementById('id_mesa').value = ""; // Limpiar selección
+                document.getElementById('id_mesa').value = ""; 
             }
         }
 
-        // 3. Enviar el Pedido Completo
+        // --- Transmisión a la Customer Facing Display (CFD)---
+        function transmitirOrdenEnVivo() {
+            let itemsActivos = [];
+            document.querySelectorAll('.cantidad-input').forEach(input => {
+                let cantidad = parseInt(input.value) || 0;
+                if (cantidad > 0) {
+                    itemsActivos.push({
+                        nombre: input.getAttribute('data-nombre'),
+                        precio: parseFloat(input.getAttribute('data-precio')),
+                        cantidad: cantidad
+                    });
+                }
+            });
+            localStorage.setItem('uma_orden_vivo', JSON.stringify({ items: itemsActivos }));
+        }
+
+        // --- Enviar Pedido ---
         async function enviarPedido(event) {
             event.preventDefault();
 
-            // Recopilar los productos que tienen una cantidad mayor a 0
             let detalles = [];
             document.querySelectorAll('.cantidad-input').forEach(input => {
                 let cantidad = parseInt(input.value);
@@ -145,10 +367,10 @@
                 return;
             }
 
-            // Construir el JSON maestro
             let id_mesa_val = document.getElementById('id_mesa').value;
             const payload = {
-                id_cliente: parseInt(document.getElementById('id_cliente').value),
+                nombre_cliente: document.getElementById('nombre_cliente').value,
+                telefono_cliente: document.getElementById('telefono_cliente').value,
                 tipo_pedido: document.getElementById('tipo_pedido').value,
                 id_mesa: id_mesa_val ? parseInt(id_mesa_val) : null,
                 detalles: detalles
@@ -162,8 +384,27 @@
                 });
 
                 if (res.ok) {
-                    alert("¡Pedido enviado a cocina exitosamente!");
-                    document.getElementById('form-pedido').reset(); // Limpia cantidades
+                    let respuestaBackend = await res.json();
+                    
+                    document.getElementById('form-pedido').reset(); 
+                    document.getElementById('nombre_cliente').style.borderColor = "#bdc3c7";
+                    document.getElementById('feedback-telefono').innerText = "Ingresa para buscar";
+                    document.getElementById('feedback-telefono').style.color = "var(--texto-gris)";
+                    
+                    // Resetear manualmente los campos numéricos de las tarjetas
+                    document.querySelectorAll('.cantidad-input').forEach(input => input.value = "0");
+                    document.getElementById('buscador-menu').value = ""; // Limpiar buscador
+                    filtrarMenu(); // Restablecer la vista de tarjetas
+                    
+                    localStorage.removeItem('uma_orden_vivo');
+
+                    document.getElementById('ticket-id').innerText = respuestaBackend.id_pedido;
+                    document.getElementById('ticket-subtotal').innerText = respuestaBackend.subtotal_comida.toFixed(2);
+                    document.getElementById('ticket-total').innerText = respuestaBackend.total_a_pagar.toFixed(2);
+                    document.getElementById('ticket-tipo').innerText = respuestaBackend.tipo_servicio;
+                    
+                    document.getElementById('ticket-resultado').style.display = 'block';
+
                 } else {
                     let err = await res.json();
                     alert("Error: " + err.detail);
@@ -173,7 +414,6 @@
             }
         }
 
-        // 4. Actualizar Estado (Despacho) - Funcionalidad que ya tenías
         async function actualizarEstado(nuevoEstado) {
             const idPedido = document.getElementById('id_pedido_actualizar').value;
             if (!idPedido) return alert("Ingresa un número de pedido");
@@ -196,7 +436,6 @@
             }
         }
 
-        // Arrancar
         cargarDatosIniciales();
     </script>
 </body>

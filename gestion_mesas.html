@@ -1,108 +1,159 @@
 <!DOCTYPE html>
 <html lang="es">
 <style>
-        /* Variables de color para mantener consistencia */
+        /* Variables de paleta moderna y elegante */
         :root {
-            --bg-main: #f4f6f9;
-            --text-dark: #2c3e50;
-            --libre-bg: #e8f5e9;
-            --libre-border: #4caf50;
-            --ocupada-bg: #ffebee;
-            --ocupada-border: #f44336;
-            --reservada-bg: #fff8e1;
-            --reservada-border: #ffc107;
+            --bg-app: #f0f2f5;
+            --text-main: #1d1d1f;
+            --text-muted: #86868b;
+            --card-bg: #ffffff;
+            
+            /* Colores de estado vibrantes */
+            --estado-libre: #34c759;
+            --estado-ocupada: #ff3b30;
+            --estado-reservada: #ff9500;
+            
+            --shadow-sm: 0 4px 6px rgba(0, 0, 0, 0.04);
+            --shadow-hover: 0 12px 24px rgba(0, 0, 0, 0.08);
+            --radius-lg: 20px;
+            --radius-sm: 10px;
         }
 
-        /* Reseteo básico y tipografía de sistema para máxima legibilidad */
+        /* Reseteo y tipografía limpia (Estilo Apple/Moderna) */
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: var(--bg-main);
-            color: var(--text-dark);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-app);
+            color: var(--text-main);
             margin: 0;
-            padding: 20px;
+            padding: 40px;
+            box-sizing: border-box;
+            min-height: 100vh;
         }
 
-        /* Encabezado sólido y corporativo */
+        /* Encabezado minimalista */
         header {
-            background-color: #34495e;
-            color: white;
-            padding: 15px 20px;
-            border-radius: 6px;
-            margin-bottom: 25px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
 
         header h1 {
             margin: 0;
-            font-size: 22px;
-            letter-spacing: 0.5px;
+            font-size: 32px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
         }
 
-        /* Sistema de cuadrícula (Grid) para aprovechar monitores grandes */
+        /* Cuadrícula adaptable y espaciosa */
         #grid-mesas {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-            gap: 20px;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 25px;
         }
 
-        /* Estructura base de las tarjetas de mesas */
+        /* Diseño de Tarjeta (Card) Premium */
         .tarjeta-mesa {
-            background: white;
-            border-left: 8px solid #ccc; /* Borde grueso para indicar el estado visualmente */
-            border-radius: 6px;
-            padding: 20px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            padding: 25px;
+            box-shadow: var(--shadow-sm);
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            transition: transform 0.1s ease;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(0,0,0,0.02);
         }
 
+        .tarjeta-mesa:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        /* Cabecera de la tarjeta */
         .tarjeta-mesa h2 {
-            margin: 0 0 10px 0;
-            font-size: 20px;
-            border-bottom: 1px solid #eee;
-            padding-bottom: 5px;
+            margin: 0 0 15px 0;
+            font-size: 24px;
+            font-weight: 700;
         }
 
+        /* Información secundaria */
         .tarjeta-mesa p {
-            margin: 8px 0;
+            margin: 5px 0;
             font-size: 15px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
 
-        /* Colores dinámicos inyectados por tu JavaScript */
-        .mesa-libre {
-            background-color: var(--libre-bg);
-            border-left-color: var(--libre-border);
-        }
-
-        .mesa-ocupada {
-            background-color: var(--ocupada-bg);
-            border-left-color: var(--ocupada-border);
-        }
-
-        .mesa-reservada {
-            background-color: var(--reservada-bg);
-            border-left-color: var(--reservada-border);
-        }
-
-        /* Botón de acción grande y fácil de presionar (Pensado para pantallas táctiles) */
-        button {
+        /* Etiquetas de Estado (Badges) */
+        .badge-estado {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
             margin-top: 15px;
-            padding: 12px;
-            background-color: #e53935;
+            margin-bottom: 5px;
+        }
+
+        /* Clases dinámicas inyectadas por JS */
+        .mesa-libre .badge-estado {
+            background-color: rgba(52, 199, 89, 0.15);
+            color: var(--estado-libre);
+        }
+        
+        .mesa-ocupada .badge-estado {
+            background-color: rgba(255, 59, 48, 0.15);
+            color: var(--estado-ocupada);
+        }
+
+        .mesa-reservada .badge-estado {
+            background-color: rgba(255, 149, 0, 0.15);
+            color: var(--estado-reservada);
+        }
+
+        /* Acento visual superior */
+        .tarjeta-mesa::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+        }
+
+        .mesa-libre::before { background-color: var(--estado-libre); }
+        .mesa-ocupada::before { background-color: var(--estado-ocupada); }
+        .mesa-reservada::before { background-color: var(--estado-reservada); }
+
+        /* Botón de acción moderno */
+        button {
+            margin-top: 20px;
+            padding: 14px;
+            background-color: var(--text-main);
             color: white;
             border: none;
-            border-radius: 4px;
+            border-radius: var(--radius-sm);
             font-size: 14px;
-            font-weight: bold;
+            font-weight: 600;
             cursor: pointer;
-            text-transform: uppercase;
-            transition: background-color 0.2s;
+            transition: all 0.2s;
+            width: 100%;
         }
 
         button:hover {
-            background-color: #c62828;
+            background-color: #000000;
+            transform: scale(1.02);
+        }
+
+        button:active {
+            transform: scale(0.98);
         }
     </style>
 <head>
@@ -145,7 +196,7 @@
                     tarjeta.innerHTML = `
                         <h2>Mesa ${mesa.numero_mesa}</h2>
                         <p>Capacidad: ${mesa.capacidad} personas</p>
-                        <p>Estado: <strong>${mesa.estado}</strong></p>
+                        <div class="badge-estado">${mesa.estado}</div>
                     `;
 
                     if (mesa.estado === 'Ocupada') {

@@ -62,6 +62,8 @@ class EstadoMesaResponse(BaseModel):
 class ReservacionBase(BaseModel):
     nombre_cliente: str
     telefono_cliente: str
+    email_cliente: Optional[str] = None
+    direccion_default: Optional[str] = None
     id_mesa: int
     fecha_hora: str
     numero_personas: int
@@ -85,7 +87,8 @@ class DetallePedidoBase(BaseModel):
     cantidad: int
 
 class PedidoCompleto(BaseModel):
-    id_cliente: int
+    nombre_cliente: str
+    telefono_cliente: str
     id_mesa: Optional[int] = None
     tipo_pedido: str  # 'Local', 'Domicilio', 'Para Llevar'
     detalles: List[DetallePedidoBase]
@@ -98,6 +101,7 @@ class ProductoResponse(BaseModel):
 class ClienteResponse(BaseModel):
     id_cliente: int
     nombre: str
+    telefono: str
 
 
 # =========================================================
@@ -121,7 +125,7 @@ class PedidoDomicilio(CalculadoraPedido):
         return subtotal_comida + costo_envio
 
 class PedidoParaLlevar(CalculadoraPedido):
-    """Clase Hija: Polimorfismo. Añade costo de empaques biodegradables ($1.00)."""
+    """Clase Hija: Polimorfismo. Añade costo de empaques ($1.00)."""
     def calcular_total(self, subtotal_comida: float) -> float:
         costo_empaque = 1.00
         return subtotal_comida + costo_empaque
@@ -150,10 +154,23 @@ def crear_pedido_completo(pedido: PedidoCompleto):
     try:
         cursor = conn.cursor()
         
-        # 1. Insertar en tabla Maestra (Pedidos)
+        # ---> NUEVO: Buscar si el cliente existe por teléfono
+        sql_buscar = "SELECT id_cliente FROM Clientes WHERE telefono = %s"
+        cursor.execute(sql_buscar, (pedido.telefono_cliente,))
+        cliente_existente = cursor.fetchone()
+        
+        if cliente_existente:
+            id_del_cliente = cliente_existente[0]
+        else:
+            # Si no existe, lo creamos rápido
+            sql_crear = "INSERT INTO Clientes (nombre, telefono) VALUES (%s, %s)"
+            cursor.execute(sql_crear, (pedido.nombre_cliente, pedido.telefono_cliente))
+            id_del_cliente = cursor.lastrowid
+
+        # 1. Insertar en tabla Maestra (Pedidos) usando id_del_cliente
         sql_pedido = """INSERT INTO Pedidos (id_cliente, id_sucursal, id_mesa, tipo_pedido, estado_pedido) 
                         VALUES (%s, 1, %s, %s, 'En Preparacion')"""
-        cursor.execute(sql_pedido, (pedido.id_cliente, pedido.id_mesa, pedido.tipo_pedido))
+        cursor.execute(sql_pedido, (id_del_cliente, pedido.id_mesa, pedido.tipo_pedido))
         id_nuevo_pedido = cursor.lastrowid
         
         # ---> NUEVO: Variable para ir sumando el costo de la comida
@@ -298,10 +315,10 @@ def crear_reservacion(reserva: ReservacionBase):
             # Si existe, tomamos su ID (el fetchone devuelve una tupla, tomamos el primer elemento)
             id_del_cliente = cliente_existente[0]
         else:
-            # 2. Si no existe, lo insertamos en la tabla Clientes
-            sql_crear_cliente = "INSERT INTO Clientes (nombre, telefono) VALUES (%s, %s)"
-            cursor.execute(sql_crear_cliente, (reserva.nombre_cliente, reserva.telefono_cliente))
-            id_del_cliente = cursor.lastrowid # Obtenemos el ID recién creado
+            # ---> NUEVO: Insertamos también el email y la dirección
+            sql_crear_cliente = "INSERT INTO Clientes (nombre, telefono, email, direccion_default) VALUES (%s, %s, %s, %s)"
+            cursor.execute(sql_crear_cliente, (reserva.nombre_cliente, reserva.telefono_cliente, reserva.email_cliente, reserva.direccion_default))
+            id_del_cliente = cursor.lastrowid
             
         # 3. Guardar la reservación usando el id_del_cliente correcto
         sql_reserva = """
@@ -451,10 +468,31 @@ def obtener_clientes():
     if not conn: raise HTTPException(status_code=500, detail="Error de BD")
     try:
         cursor = conn.cursor(dictionary=True)
-        cursor.execute("SELECT id_cliente, nombre FROM Clientes")
+        # ---> NUEVO: Añadimos 'telefono' al SELECT
+        cursor.execute("SELECT id_cliente, nombre, telefono FROM Clientes")
         return cursor.fetchall()
     finally:
         cursor.close(), conn.close()
 
+@app.get("/clientes/buscar/{telefono}")
+def buscar_cliente_por_telefono(telefono: str):
+    """Busca un cliente por su teléfono para autocompletar en la web."""
+    conn = get_db_connection()
+    if not conn:
+        raise HTTPException(status_code=500, detail="Error de base de datos")
+    try:
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("SELECT nombre FROM Clientes WHERE telefono = %s", (telefono,))
+        cliente = cursor.fetchone()
+        
+        if cliente:
+            return {"encontrado": True, "nombre": cliente["nombre"]}
+        return {"encontrado": False}
+    finally:
+        cursor.close()
+        conn.close()
 
-        #uvicorn main:app --host 0.0.0.0 --port 8000 --reload para activar el servidor de desarrollo con recarga automática
+
+#uvicorn main:app --host 0.0.0.0 --port 8000 --reload 
+# para activar el servidor de desarrollo
+# http://localhost:8000/docs para revisar el funcionamiento de FastAPI y probar los endpoints

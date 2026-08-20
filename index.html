@@ -3,155 +3,270 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Portal del Restaurante - Casa Abierta</title>
+    <title>UMA Restaurante | Velocidad y Sabor</title>
     <style>
         :root {
-            --color-primario: #2c3e50;
-            --color-secundario: #e74c3c;
-            --color-fondo: #f4f7f6;
-            --color-texto: #333;
+            --azul-marino: #0b3d70;
+            --rojo-carmesi: #E51636;
+            --blanco-humo: #FAFAFA;
+            --blanco-puro: #FFFFFF;
+            --texto-gris: #4a5568;
         }
 
         body {
-            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--blanco-humo);
             margin: 0;
             padding: 0;
-            background-color: var(--color-fondo);
-            color: var(--color-texto);
+            color: var(--azul-marino);
+        }
+
+        /* --- NAVEGACIÓN --- */
+        nav {
             display: flex;
-            flex-direction: column;
+            justify-content: space-between;
             align-items: center;
-            min-height: 100vh;
+            padding: 15px 8%;
+            background-color: var(--blanco-puro);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            position: relative;
+            z-index: 10; /* Asegura que el nav siempre esté por encima del carrusel */
         }
 
-        header {
-            background-color: var(--color-primario);
+        /* Nuevo contenedor flexible para juntar la mascota y el texto */
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 15px; 
+        }
+
+        .logo-img {
+            height: 55px; /* Ajusta este valor si tu mascota es muy grande o pequeña */
+            width: auto;
+            object-fit: contain;
+        }
+
+        .logo-texto {
+            font-size: 26px;
+            font-weight: 900;
+            color: var(--rojo-carmesi);
+            letter-spacing: -0.5px;
+        }
+
+        .btn-primario {
+            background-color: var(--rojo-carmesi);
             color: white;
+            padding: 12px 28px;
+            border: none;
+            border-radius: 50px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            text-decoration: none;
+        }
+
+        .btn-primario:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(229, 22, 54, 0.3);
+        }
+
+        /* --- HERO SECTION CON CARRUSEL --- */
+        .hero {
+            position: relative;
+            display: flex;
+            align-items: center;
+            padding: 80px 8%;
+            min-height: 65vh;
+            overflow: hidden; /* Corta las imágenes que se salen de la pantalla */
+        }
+
+        /* Capa 0: El Carrusel Animado */
+        .carousel-container {
+            position: absolute;
+            top: 0;
+            left: 0;
             width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        .carousel-slide {
+            display: flex;
+            width: 300%; /* Porque tenemos 3 imágenes de ejemplo (100% x 3) */
+            height: 100%;
+            animation: deslizarCarrusel 15s infinite; /* Transición automática */
+        }
+
+        .carousel-slide img {
+            width: 33.333%; 
+            height: 100%;
+            object-fit: cover; /* Asegura que las imágenes no se deformen */
+        }
+
+        @keyframes deslizarCarrusel {
+            0%, 25% { transform: translateX(0); } /* Imagen 1 */
+            33%, 58% { transform: translateX(-33.333%); } /* Imagen 2 */
+            66%, 91% { transform: translateX(-66.666%); } /* Imagen 3 */
+            100% { transform: translateX(0); } /* Vuelve a la 1 */
+        }
+
+        /* Capa 1: La Máscara de Gradiente */
+        .hero-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            /* Se funde del Blanco Humo sólido al transparente */
+            background: linear-gradient(to right, rgba(250, 250, 250, 1) 35%, rgba(250, 250, 250, 0.85) 50%, rgba(250, 250, 250, 0) 100%);
+        }
+
+        /* Capa 2: El Texto y Botones */
+        .hero-texto {
+            position: relative;
+            z-index: 2;
+            width: 50%; /* Limita el texto a la mitad izquierda de la pantalla */
+            padding-right: 40px;
+        }
+
+        .hero-texto h1 {
+            font-size: 56px;
+            font-weight: 900;
+            line-height: 1.1;
+            margin-bottom: 20px;
+            color: var(--azul-marino);
+        }
+
+        .hero-texto p {
+            font-size: 18px;
+            color: var(--texto-gris);
+            margin-bottom: 40px;
+            line-height: 1.6;
+            max-width: 500px;
+        }
+
+        /* --- SERVICIOS --- */
+        .servicios {
+            padding: 80px 8%;
             text-align: center;
-            padding: 2rem 0;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            position: relative;
+            z-index: 2;
+            background-color: var(--blanco-humo);
         }
 
-        header h1 {
-            margin: 0;
-            font-size: 2.5rem;
-            letter-spacing: 2px;
+        .servicios h2 {
+            font-size: 36px;
+            margin-bottom: 50px;
         }
 
-        header p {
-            margin: 10px 0 0 0;
-            font-size: 1.2rem;
-            color: #bdc3c7;
-        }
-
-        .contenedor-menu {
-            max-width: 1000px;
-            width: 90%;
-            margin: 40px auto;
-        }
-
-        h2 {
-            border-bottom: 2px solid var(--color-secundario);
-            padding-bottom: 10px;
-            color: var(--color-primario);
-        }
-
-        .grid-tarjetas {
+        .grid-servicios {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 20px;
-            margin-bottom: 40px;
+            gap: 30px;
         }
 
-        .tarjeta {
-            background: white;
-            border-radius: 10px;
-            padding: 25px;
-            text-decoration: none;
-            color: inherit;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        .card-servicio {
+            background-color: var(--blanco-puro);
+            padding: 40px 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(11, 61, 112, 0.08);
+            transition: transform 0.3s ease;
+        }
+
+        .card-servicio:hover {
+            transform: translateY(-10px);
+        }
+
+        .icono-circulo {
+            width: 70px;
+            height: 70px;
+            background-color: rgba(11, 61, 112, 0.05);
+            border-radius: 50%;
             display: flex;
-            flex-direction: column;
-            border-top: 4px solid transparent;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px auto;
+            font-size: 30px;
         }
 
-        .tarjeta:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
-        }
-
-        /* Estilos específicos para distinguir secciones */
-        .cliente:hover { border-top-color: #27ae60; }
-        .admin:hover { border-top-color: var(--color-secundario); }
-
-        .tarjeta h3 { margin-top: 0; font-size: 1.5rem; }
-        .tarjeta p { color: #7f8c8d; line-height: 1.5; flex-grow: 1; }
-        
-        .btn-entrar {
-            margin-top: 15px;
-            padding: 10px;
-            background-color: #ecf0f1;
-            text-align: center;
-            border-radius: 5px;
-            font-weight: bold;
-            color: var(--color-primario);
-            transition: background 0.3s;
-        }
-
-        .tarjeta:hover .btn-entrar {
-            background-color: var(--color-primario);
+        /* --- CTA FINAL --- */
+        .cta-final {
+            background-color: var(--azul-marino);
             color: white;
+            text-align: center;
+            padding: 80px 20px;
+            position: relative;
+            z-index: 2;
         }
+        
+        .cta-final h2 {
+            font-size: 40px;
+            margin-bottom: 30px;
+        }
+
     </style>
 </head>
 <body>
 
-    <header>
-        <h1>EL GRAN SABOR</h1>
-        <p>Sistema de Gestión Integral</p>
-    </header>
+    <nav>
+        <div class="logo-container">
+            <!-- AQUÍ VA TU MASCOTA -->
+            <img src="mascota.png" alt="Mascota UMA" class="logo-img">
+            <div class="logo-texto">UMA Restaurante</div>
+        </div>
+        <a href="#" class="btn-primario">Reservar Mesa</a>
+    </nav>
 
-    <div class="contenedor-menu">
+    <section class="hero">
         
-        <h2>Pantallas Públicas (Proyección)</h2>
-        <div class="grid-tarjetas">
-            <a href="pantalla_publica.html" class="tarjeta cliente" target="_blank">
-                <h3>Monitor de Pedidos</h3>
-                <p>Pantalla dividida mostrando los turnos en preparación y las órdenes listas para ser retiradas en caja.</p>
-                <div class="btn-entrar">Abrir Pantalla</div>
-            </a>
-
-            <a href="pantalla_espera.html" class="tarjeta cliente" target="_blank">
-                <h3>Lista de Espera</h3>
-                <p>Monitor para la zona de recepción mostrando las reservaciones vigentes y las mesas asignadas.</p>
-                <div class="btn-entrar">Abrir Pantalla</div>
-            </a>
+        <!-- Capa 0: El carrusel de fondo -->
+        <div class="carousel-container">
+            <div class="carousel-slide">
+                <!-- He colocado imágenes de comida temporales de Unsplash. Puedes reemplazarlas con tus fotos reales -->
+                <img src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?q=80&w=2070" alt="Platillo 1">
+                <img src="https://images.unsplash.com/photo-1555939594-58d7cb561ad1?q=80&w=2000" alt="Platillo 2">
+                <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=2000" alt="Platillo 3">
+            </div>
         </div>
 
-        <h2>Módulos de Empleados</h2>
-        <div class="grid-tarjetas">
-            <a href="admin.html" class="tarjeta admin" target="_blank">
-                <h3>Caja y Cocina</h3>
-                <p>Panel para ingresar nuevos pedidos locales y actualizar su estado a "Listo" o "Entregado".</p>
-                <div class="btn-entrar">Acceder al Módulo</div>
-            </a>
+        <!-- Capa 1: La difuminación mágica -->
+        <div class="hero-overlay"></div>
 
-            <a href="recepcion_reservaciones.html" class="tarjeta admin" target="_blank">
-                <h3>Recepción: Nueva Reserva</h3>
-                <p>Formulario para registrar nuevos clientes, asignar mesas y fijar fechas de reserva.</p>
-                <div class="btn-entrar">Acceder al Módulo</div>
-            </a>
+        <!-- Capa 2: El texto protegido por la difuminación -->
+        <div class="hero-texto">
+            <h1>Velocidad y sabor en cada pedido.</h1>
+            <p>Descubre una experiencia culinaria única donde la tradición se une con la innovación. Gestiona tus pedidos y reservas en tiempo real.</p>
+            <a href="#" class="btn-primario">Ver el Menú</a>
+        </div>
+    </section>
 
-            <a href="gestion_mesas.html" class="tarjeta admin" target="_blank">
+    <section class="servicios">
+        <h2>Nuestros Servicios</h2>
+        <div class="grid-servicios">
+            <div class="card-servicio">
+                <div class="icono-circulo">🪑</div>
                 <h3>Gestión de Mesas</h3>
-                <p>Panel de control para ver las mesas ocupadas actualmente y liberarlas cuando el cliente se retire.</p>
-                <div class="btn-entrar">Acceder al Módulo</div>
-            </a>
+                <p>Reserva tu lugar ideal de forma rápida y sencilla directamente desde tu móvil.</p>
+            </div>
+            <div class="card-servicio">
+                <div class="icono-circulo">🥡</div>
+                <h3>Pedidos para Llevar</h3>
+                <p>Pide con antelación y recoge tu comida recién hecha sin esperas.</p>
+            </div>
+            <div class="card-servicio">
+                <div class="icono-circulo">🛵</div>
+                <h3>Entregas a Domicilio</h3>
+                <p>Disfruta de nuestros platillos en la comodidad de tu hogar, rápido y caliente.</p>
+            </div>
         </div>
+    </section>
 
-    </div>
+    <section class="cta-final">
+        <h2>¿Listo para disfrutar?</h2>
+        <a href="#" class="btn-primario" style="background-color: white; color: var(--azul-marino);">Explorar Catálogo</a>
+    </section>
 
 </body>
 </html>

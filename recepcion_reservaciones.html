@@ -3,137 +3,325 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Recepción - Ingreso de Reservas</title>
+    <title>UMA Restaurante | Reservaciones</title>
     <style>
-        body { font-family: 'Segoe UI', Arial, sans-serif; padding: 40px; background-color: #f4f6f9; display: flex; justify-content: center; }
-        .panel-formulario { width: 100%; max-width: 500px; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-        h2 { margin-top: 0; color: #2c3e50; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; }
-        .campo { margin-bottom: 20px; display: flex; flex-direction: column; }
-        label { font-weight: bold; margin-bottom: 8px; color: #34495e; }
-        input { padding: 12px; border: 1px solid #bdc3c7; border-radius: 5px; font-size: 1rem; }
-        button { background-color: #27ae60; color: white; padding: 15px; border: none; border-radius: 5px; font-size: 1.1rem; cursor: pointer; font-weight: bold; width: 100%; }
-        button:hover { background-color: #219653; }
+        :root {
+            --azul-marino: #0b3d70;
+            --rojo-carmesi: #E51636;
+            --blanco-humo: #FAFAFA;
+            --blanco-puro: #FFFFFF;
+            --texto-gris: #4a5568;
+            --borde-suave: #e2e8f0;
+            --exito: #34c759; /* Verde para usuario encontrado */
+        }
+
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            padding: 40px 20px; 
+            background-color: var(--blanco-humo); 
+            display: flex; 
+            justify-content: center; 
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            color: var(--azul-marino);
+        }
+
+        .panel-formulario { 
+            width: 100%; 
+            max-width: 650px; 
+            background: var(--blanco-puro); 
+            padding: 40px; 
+            border-radius: 20px; 
+            box-shadow: 0 10px 25px rgba(11, 61, 112, 0.08); 
+        }
+
+        .header-reserva {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header-reserva h2 { 
+            margin: 0; 
+            font-size: 28px;
+            font-weight: 800;
+        }
+
+        .header-reserva p {
+            color: var(--texto-gris);
+            margin-top: 8px;
+        }
+
+        .grid-inputs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .campo { 
+            margin-bottom: 25px; 
+            display: flex; 
+            flex-direction: column; 
+        }
+
+        .campo.full-width {
+            grid-column: 1 / -1;
+        }
+
+        label { 
+            font-weight: 700; 
+            margin-bottom: 8px; 
+            font-size: 14px;
+        }
+
+        input { 
+            padding: 14px; 
+            border: 2px solid var(--borde-suave); 
+            border-radius: 10px; 
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            outline: none;
+            color: var(--azul-marino);
+            font-weight: 500;
+        }
+
+        input:focus {
+            border-color: var(--azul-marino);
+        }
+
+        /* Mensajes de feedback bajo los inputs */
+        .feedback-text {
+            font-size: 12px;
+            margin-top: 6px;
+            font-weight: 600;
+            min-height: 15px; /* Evita que el diseño salte */
+        }
+
+        /* --- CUADRÍCULA DE MESAS --- */
+        .contenedor-mesas {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        .tarjeta-mesa {
+            border: 2px solid var(--borde-suave);
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background-color: var(--blanco-puro);
+        }
+
+        .tarjeta-mesa:hover {
+            border-color: var(--rojo-carmesi);
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(229, 22, 54, 0.1);
+        }
+
+        .tarjeta-mesa.seleccionada {
+            border-color: var(--rojo-carmesi);
+            background-color: rgba(229, 22, 54, 0.05);
+            box-shadow: 0 0 0 1px var(--rojo-carmesi);
+        }
+
+        .tarjeta-mesa h3 { margin: 0 0 5px 0; font-size: 18px; color: var(--azul-marino); }
+        .tarjeta-mesa p { margin: 0; font-size: 13px; color: var(--texto-gris); }
+
+        #error-mesa { color: var(--rojo-carmesi); font-size: 13px; margin-top: 8px; display: none; }
+
+        hr { border: none; border-top: 2px dashed var(--borde-suave); margin: 20px 0; }
+
+        .btn-submit { 
+            background-color: var(--rojo-carmesi); 
+            color: white; 
+            padding: 16px; 
+            border: none; 
+            border-radius: 50px; 
+            font-size: 1.1rem; 
+            cursor: pointer; 
+            font-weight: 800; 
+            width: 100%; 
+            transition: transform 0.2s, background-color 0.2s;
+            margin-top: 10px;
+        }
+
+        .btn-submit:hover { background-color: #c4122d; transform: translateY(-2px); }
+
+        @media (max-width: 600px) { .grid-inputs { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body>
 
     <div class="panel-formulario">
-        <h2>Nueva Reservación</h2>
+        <div class="header-reserva">
+            <h2>Reserva tu Mesa</h2>
+            <p>Asegura tu lugar en UMA Restaurante para hoy mismo.</p>
+        </div>
+
         <form id="form-reserva" onsubmit="guardarReservacion(event)">
-            <div class="campo">
-                <label>Nombre del Cliente:</label>
-                <input type="text" id="nombre_cliente" required placeholder="Ej: Juan Pérez">
-            </div>
-            <div class="campo">
-                <label>Teléfono:</label>
-                <input type="tel" id="telefono_cliente" required placeholder="Ej: 0991234567">
-            </div>
             
-            <hr style="border: 1px solid #ecf0f1; margin: 20px 0;">
+            <div class="grid-inputs">
+                <div class="campo">
+                    <label>Teléfono de Contacto:</label>
+                    <input type="tel" id="telefono_cliente" required placeholder="Ej: 0991234567">
+                    <div id="feedback-telefono" class="feedback-text" style="color: var(--texto-gris);">Ingresa tu número para buscarte</div>
+                </div>
+                <div class="campo">
+                    <label>Nombre del Titular:</label>
+                    <input type="text" id="nombre_cliente" required placeholder="Ej: Juan Pérez">
+                </div>
+            </div>
+
+            <!-- NUEVA SECCIÓN: Registro extendido (Oculto por defecto) -->
+            <div id="seccion-registro-nuevo" style="display: none; background-color: rgba(11, 61, 112, 0.03); padding: 20px; border-radius: 12px; border: 1px dashed var(--borde-suave); margin-bottom: 25px;">
+                <p style="margin-top: 0; font-size: 14px; color: var(--rojo-carmesi); font-weight: 700;">¿Cliente nuevo? Registra tus datos para agilizar futuras reservas (Opcional)</p>
+                <div class="grid-inputs">
+                    <div class="campo" style="margin-bottom: 0;">
+                        <label>Correo Electrónico:</label>
+                        <input type="email" id="email_cliente" placeholder="Ej: correo@mail.com">
+                    </div>
+                    <div class="campo" style="margin-bottom: 0;">
+                        <label>Dirección:</label>
+                        <input type="text" id="direccion_default" placeholder="Ej: Av. Principal 123">
+                    </div>
+                </div>
+            </div>
+            <!-- --------------------------------------------------------------- -->
             
-            <div class="campo">
-                <label>Mesa a Reservar:</label>
-                <select id="id_mesa" required>
-                    <option value="">Cargando mesas disponibles...</option>
-                </select>
+            <hr>
+            
+            <div class="campo full-width">
+                <label>Elige tu mesa ideal:</label>
+                <input type="hidden" id="id_mesa" required>
+                <div id="grid-mesas-seleccion" class="contenedor-mesas">
+                    <p style="color: #86868b; grid-column: 1/-1;">Cargando mesas...</p>
+                </div>
+                <span id="error-mesa">Por favor, selecciona una mesa.</span>
             </div>
-            <div class="campo">
-                <label>Fecha y Hora:</label>
-                <input type="datetime-local" id="fecha_hora" required>
+
+            <hr>
+
+            <div class="grid-inputs">
+                <div class="campo">
+                    <label>Fecha y Hora:</label>
+                    <input type="datetime-local" id="fecha_hora" required>
+                </div>
+                <div class="campo">
+                    <label>Acompañantes:</label>
+                    <input type="number" id="num_personas" required min="1" placeholder="Ej: 4">
+                </div>
             </div>
-            <div class="campo">
-                <label>Número de Personas:</label>
-                <input type="number" id="num_personas" required min="1" placeholder="Ej: 4">
-            </div>
-            <button type="submit">Confirmar Reserva</button>
+
+            <button type="submit" class="btn-submit" id="btn-confirmar">Confirmar Reserva</button>
         </form>
-        <script>
-        const API_URL = "http://192.168.100.36:8000/reservaciones"; // Verifica que sea tu IP correcta
-
-        async function guardarReservacion(event) {
-            event.preventDefault();
-
-            // Construimos el objeto con los nuevos datos que espera FastAPI
-            const datos = {
-                nombre_cliente: document.getElementById('nombre_cliente').value,
-                telefono_cliente: document.getElementById('telefono_cliente').value,
-                id_mesa: parseInt(document.getElementById('id_mesa').value),
-                fecha_hora: document.getElementById('fecha_hora').value,
-                numero_personas: parseInt(document.getElementById('num_personas').value)
-            };
-
-            try {
-                const res = await fetch(API_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(datos)
-                });
-
-                if (res.ok) {
-                    document.getElementById('form-reserva').reset();
-                    
-                    const btn = document.querySelector('button');
-                    const textoOriginal = btn.innerText;
-                    btn.innerText = "¡Reserva y Cliente Guardados!";
-                    btn.style.backgroundColor = "#2980b9";
-                    
-                    setTimeout(() => {
-                        btn.innerText = textoOriginal;
-                        btn.style.backgroundColor = "#27ae60";
-                    }, 2000);
-                } else {
-                    const errorJson = await res.json();
-                    alert("Error: " + errorJson.detail);
-                }
-            } catch (error) {
-                console.error("Error al enviar formulario:", error);
-            }
-        }
-    </script>
     </div>
 
     <script>
-        const API_URL_RESERVAS = "http://192.168.100.36:8000/reservaciones";
-        const API_URL_MESAS = "http://192.168.100.36:8000/mesas"; 
+        const API_URL_BASE = "http://192.168.100.36:8000"; // IP Maestra
+        
+        // --- NUEVA LÓGICA: BÚSQUEDA DE CLIENTE EN TIEMPO REAL ---
+        document.getElementById('telefono_cliente').addEventListener('blur', async function() {
+            const telefono = this.value.trim();
+            const feedback = document.getElementById('feedback-telefono');
+            const inputNombre = document.getElementById('nombre_cliente');
+            const seccionNuevo = document.getElementById('seccion-registro-nuevo');
 
+            if (telefono.length >= 9) {
+                feedback.innerText = "Buscando en el sistema...";
+                feedback.style.color = "var(--azul-marino)";
+
+                try {
+                    const res = await fetch(`${API_URL_BASE}/clientes/buscar/${telefono}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        
+                        if (data.encontrado) {
+                            inputNombre.value = data.nombre;
+                            inputNombre.style.borderColor = "var(--exito)";
+                            inputNombre.style.backgroundColor = "rgba(52, 199, 89, 0.05)";
+                            feedback.innerText = `¡Hola de nuevo, ${data.nombre.split(' ')[0]}!`;
+                            feedback.style.color = "var(--exito)";
+
+                            // Si lo encontramos, nos aseguramos de ocultar la caja extra y limpiarla
+                            seccionNuevo.style.display = 'none';
+                            document.getElementById('email_cliente').value = '';
+                            document.getElementById('direccion_default').value = '';
+
+                        } else {
+                            // Usuario nuevo: Limpiar
+                            inputNombre.value = "";
+                            inputNombre.style.borderColor = "var(--borde-suave)";
+                            inputNombre.style.backgroundColor = "var(--blanco-puro)";
+                            feedback.innerText = "Número no registrado.";
+                            feedback.style.color = "var(--texto-gris)";
+
+                            // Como es cliente nuevo, desplegamos la caja de registro
+                            seccionNuevo.style.display = 'block';
+                        }
+                    }
+                } catch (error) {
+                    console.error("Error buscando cliente:", error);
+                    feedback.innerText = "";
+                }
+            }
+        });
+
+        // --- LÓGICA DE MESAS (Sin cambios) ---
         async function cargarMesas() {
             try {
-                const res = await fetch(API_URL_MESAS);
-                if (!res.ok) throw new Error("Error al cargar mesas");
-                
+                const res = await fetch(`${API_URL_BASE}/mesas`);
                 const mesas = await res.json();
-                const selectMesa = document.getElementById('id_mesa');
+                const contenedor = document.getElementById('grid-mesas-seleccion');
                 
-                selectMesa.innerHTML = '<option value="">-- Seleccione una mesa --</option>';
+                contenedor.innerHTML = ''; 
                 
                 mesas.forEach(mesa => {
-                    const opcion = document.createElement('option');
-                    opcion.value = mesa.id_mesa;
-                    opcion.text = `Mesa ${mesa.numero_mesa} (Cap.: ${mesa.capacidad} personas)`;
-                    selectMesa.appendChild(opcion);
+                    const tarjeta = document.createElement('div');
+                    tarjeta.className = 'tarjeta-mesa';
+                    tarjeta.innerHTML = `<h3>Mesa ${mesa.numero_mesa}</h3><p>Hasta ${mesa.capacidad} personas</p>`;
+                    
+                    tarjeta.onclick = function() {
+                        document.querySelectorAll('.tarjeta-mesa').forEach(t => t.classList.remove('seleccionada'));
+                        this.classList.add('seleccionada');
+                        document.getElementById('id_mesa').value = mesa.id_mesa;
+                        document.getElementById('error-mesa').style.display = 'none';
+                    };
+                    contenedor.appendChild(tarjeta);
                 });
             } catch (error) {
-                console.error(error);
-                document.getElementById('id_mesa').innerHTML = '<option value="">Error cargando mesas</option>';
+                document.getElementById('grid-mesas-seleccion').innerHTML = '<p style="color: red;">Error de conexión.</p>';
             }
         }
 
+        // --- ENVÍO DE FORMULARIO (Sin cambios estructurales) ---
         async function guardarReservacion(event) {
             event.preventDefault();
 
-            let fechaCruda = document.getElementById('fecha_hora').value;
-            let fechaMySQL = fechaCruda.replace('T', ' ') + ':00'; 
+            const idMesaInput = document.getElementById('id_mesa').value;
+            if (!idMesaInput) {
+                document.getElementById('error-mesa').style.display = 'block';
+                return;
+            }
+
+            let fechaMySQL = document.getElementById('fecha_hora').value.replace('T', ' ') + ':00'; 
+            const btn = document.getElementById('btn-confirmar');
 
             const datos = {
                 nombre_cliente: document.getElementById('nombre_cliente').value,
                 telefono_cliente: document.getElementById('telefono_cliente').value,
-                id_mesa: parseInt(document.getElementById('id_mesa').value),
+                id_mesa: parseInt(idMesaInput),
                 fecha_hora: fechaMySQL,
                 numero_personas: parseInt(document.getElementById('num_personas').value)
             };
 
             try {
-                const res = await fetch(API_URL_RESERVAS, {
+                const textoOriginal = btn.innerText;
+                btn.innerText = "Procesando...";
+                
+                const res = await fetch(`${API_URL_BASE}/reservaciones`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(datos)
@@ -141,19 +329,99 @@
 
                 if (res.ok) {
                     document.getElementById('form-reserva').reset();
-                    alert("¡Reservación guardada correctamente!");
+                    document.getElementById('id_mesa').value = '';
+                    document.querySelectorAll('.tarjeta-mesa').forEach(t => t.classList.remove('seleccionada'));
+                    
+                    // Resetear los estilos verdes del autocompletado
+                    document.getElementById('nombre_cliente').style.borderColor = "var(--borde-suave)";
+                    document.getElementById('nombre_cliente').style.backgroundColor = "var(--blanco-puro)";
+                    document.getElementById('feedback-telefono').innerText = "Ingresa tu número para buscarte";
+                    document.getElementById('feedback-telefono').style.color = "var(--texto-gris)";
+                    
+                    btn.innerText = "¡Mesa Reservada con Éxito!";
+                    btn.style.backgroundColor = "var(--exito)";
+                    
+                    setTimeout(() => {
+                        btn.innerText = textoOriginal;
+                        btn.style.backgroundColor = "var(--rojo-carmesi)";
+                    }, 3000);
+
                 } else {
                     const errorJson = await res.json();
                     alert("Error: " + errorJson.detail);
+                    btn.innerText = textoOriginal;
                 }
             } catch (error) {
-                console.error("Error:", error);
+                alert("No se pudo conectar con el servidor.");
             }
         }
 
         cargarMesas();
+
+        // --- ENVÍO DE FORMULARIO ACTUALIZADO ---
+        async function guardarReservacion(event) {
+            event.preventDefault();
+
+            const idMesaInput = document.getElementById('id_mesa').value;
+            if (!idMesaInput) {
+                document.getElementById('error-mesa').style.display = 'block';
+                return;
+            }
+
+            let fechaMySQL = document.getElementById('fecha_hora').value.replace('T', ' ') + ':00'; 
+            const btn = document.getElementById('btn-confirmar');
+
+            // Añadimos el email y la dirección al paquete de datos
+            const datos = {
+                nombre_cliente: document.getElementById('nombre_cliente').value,
+                telefono_cliente: document.getElementById('telefono_cliente').value,
+                email_cliente: document.getElementById('email_cliente').value || null,
+                direccion_default: document.getElementById('direccion_default').value || null,
+                id_mesa: parseInt(idMesaInput),
+                fecha_hora: fechaMySQL,
+                numero_personas: parseInt(document.getElementById('num_personas').value)
+            };
+
+            try {
+                const textoOriginal = btn.innerText;
+                btn.innerText = "Procesando...";
+                
+                const res = await fetch(`${API_URL_BASE}/reservaciones`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(datos)
+                });
+
+                if (res.ok) {
+                    document.getElementById('form-reserva').reset();
+                    document.getElementById('id_mesa').value = '';
+                    document.querySelectorAll('.tarjeta-mesa').forEach(t => t.classList.remove('seleccionada'));
+                    
+                    document.getElementById('nombre_cliente').style.borderColor = "var(--borde-suave)";
+                    document.getElementById('nombre_cliente').style.backgroundColor = "var(--blanco-puro)";
+                    document.getElementById('feedback-telefono').innerText = "Ingresa tu número para buscarte";
+                    document.getElementById('feedback-telefono').style.color = "var(--texto-gris)";
+                    
+                    // Escondemos la caja de registro si estaba abierta
+                    document.getElementById('seccion-registro-nuevo').style.display = 'none';
+                    
+                    btn.innerText = "¡Mesa Reservada con Éxito!";
+                    btn.style.backgroundColor = "var(--exito)";
+                    
+                    setTimeout(() => {
+                        btn.innerText = textoOriginal;
+                        btn.style.backgroundColor = "var(--rojo-carmesi)";
+                    }, 3000);
+
+                } else {
+                    const errorJson = await res.json();
+                    alert("Error: " + errorJson.detail);
+                    btn.innerText = textoOriginal;
+                }
+            } catch (error) {
+                alert("No se pudo conectar con el servidor.");
+            }
+        }
     </script>
-</body>
-</html>
 </body>
 </html>

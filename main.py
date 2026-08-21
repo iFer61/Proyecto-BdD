@@ -154,6 +154,25 @@ def obtener_calculadora(tipo_pedido: str) -> CalculadoraPedido:
 # ENDPOINTS
 # ---------------------------------------------------------
 
+class LoginAdmin(BaseModel):
+    pin: str
+
+@app.post("/auth/admin")
+def login_empleado(datos: LoginAdmin):
+    conn = get_db_connection()
+    if not conn: raise HTTPException(status_code=500, detail="Error de BD")
+    try:
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("SELECT id_empleado, nombre, rol FROM Empleados WHERE pin_acceso = %s", (datos.pin,))
+        empleado = cursor.fetchone()
+        
+        if empleado:
+            return {"acceso": True, "usuario_admin": empleado}
+        else:
+            raise HTTPException(status_code=401, detail="PIN incorrecto.")
+    finally:
+        cursor.close(), conn.close()
+
 @app.post("/auth/login")
 def login_cliente(datos: LoginCliente):
     """Verifica si el cliente existe y le da acceso."""

@@ -1,5 +1,11 @@
 <!DOCTYPE html>
 <html lang="es">
+<script>
+    const adminSesion = JSON.parse(localStorage.getItem('uma_admin_sesion'));
+    if (!adminSesion) {
+        window.location.href = 'admin_login.html'; 
+    }
+</script>
 <style>
         /* Variables de paleta moderna y elegante */
         :root {

@@ -3,104 +3,144 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pantalla de Turnos</title>
+    <title>UMA Restaurante | Pantalla de Turnos</title>
     <style>
-        /* 1. Fondo blanco general (listo para recibir una imagen de fondo en el futuro) */
+        :root {
+            --azul-marino: #0b3d70;
+            --rojo-carmesi: #E51636;
+            --verde-listo: #138d75; /* Un verde similar al del panel fotográfico */
+            --fondo-blanco: #ffffff;
+        }
+
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'Arial Black', 'Segoe UI', sans-serif;
             margin: 0;
             padding: 0;
             display: flex;
-            height: 100vh;
-            background-color: #ffffff;
-            background-size: cover;
-            background-position: center;
-        }
-
-        .columna {
-            flex: 1;
-            padding: 2rem;
-            display: flex;
             flex-direction: column;
-            align-items: center;
-            background-color: transparent; /* Deja ver el fondo de la página */
+            height: 100vh;
+            background-color: var(--fondo-blanco);
+            overflow: hidden;
         }
 
-        /* 2. Línea divisora central en color rojo brillante */
-        .preparacion {
-            border-right: 8px solid #E51636;
+        /* 1. Franja blanca superior para los títulos */
+        .header-titulos {
+            display: flex;
+            background-color: var(--fondo-blanco);
+            color: var(--azul-marino);
+            padding: 15px 0;
+            border-bottom: 2px solid #e0e0e0;
+            z-index: 10;
         }
 
-        /* Títulos generales */
-        h1 {
-            font-size: 3.5rem;
-            margin-bottom: 2rem;
+        .header-titulos div {
+            flex: 1;
+            text-align: center;
+            font-size: 3rem;
+            font-weight: 900;
             text-transform: uppercase;
             letter-spacing: 2px;
-            font-weight: 900;
         }
 
-        /* 3. Títulos con colores acordes a sus columnas */
-        .preparacion h1 {
-            color: #E51636;
+        /* 2. Contenedor principal dividido */
+        .contenedor-pantallas {
+            display: flex;
+            flex: 1;
         }
 
-        .listos h1 {
-            color: #27ae60;
+        /* 3. Columnas con fondo individual repetido */
+        .columna {
+            flex: 1;
+            padding: 20px;
+            /* El gradiente rgba pinta un 85% de blanco SOBRE tu imagen */
+            background-image: linear-gradient(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.85)), url('fondo_pedidos.jpeg'); 
+            background-size: cover; /* Ajusta este valor para hacer los dibujos más grandes o pequeños */
+            background-repeat: repeat;
         }
 
         .lista-turnos {
             display: flex;
             flex-wrap: wrap;
-            gap: 25px;
-            justify-content: center;
+            gap: 10px; /* Tarjetas muy juntas, como en el panel LED */
+            justify-content: flex-start;
             align-content: flex-start;
-            width: 100%;
         }
 
-        /* Estructura base del ícono/tarjeta SIN ANIMACIONES */
+        /* 4. Tarjetas estilo bloque sólido */
         .turno-card {
-            font-size: 5.5rem;
+            font-size: 5rem;
             font-weight: 900;
-            padding: 20px 40px;
-            border-radius: 12px;
-            min-width: 120px;
+            padding: 10px 20px;
             text-align: center;
-            box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+            color: white;
+            min-width: 140px;
         }
 
-        /* 4. Íconos "En preparación": Fondo blanco, borde y texto rojos */
+        .preparacion {
+            border-right: 4px solid var(--fondo-blanco);
+        }
+
         .preparacion .turno-card {
-            background-color: #ffffff;
-            border: 6px solid #E51636;
-            color: #E51636;
+            background-color: var(--rojo-carmesi);
         }
 
-        /* 5. Íconos "Listos": Fondo y borde verdes, texto blanco */
         .listos .turno-card {
-            background-color: #27ae60;
-            border: 6px solid #27ae60;
-            color: #ffffff;
-            box-shadow: 0 8px 20px rgba(39, 174, 96, 0.4); /* Mantenemos la sombra estática para dar contraste con el fondo blanco */
+            background-color: var(--verde-listo);
+        }
+
+        /* 5. Franja publicitaria inferior */
+        .footer-publicidad {
+            background-color: var(--fondo-blanco);
+            height: 80px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px; /* Separación entre el logo y el texto */
+            border-top: 5px solid var(--rojo-carmesi);
+        }
+        
+        .footer-publicidad img {
+            height: 50px; /* Alto del logo para que encaje perfecto en la franja */
+            width: auto;
+        }
+
+        .footer-publicidad h2 {
+            margin: 0;
+            color: var(--rojo-carmesi);
+            font-size: 2.5rem;
+            font-weight: 900;
+            letter-spacing: 5px;
         }
     </style>
 </head>
 <body>
 
-    <div class="columna preparacion">
-        <h1>En Preparación</h1>
-        <div class="lista-turnos" id="contenedor-preparacion">
+    <div class="header-titulos">
+        <div>Preparando</div>
+        <div>Orden Lista</div>
+    </div>
+
+    <div class="contenedor-pantallas">
+        <div class="columna preparacion">
+            <div class="lista-turnos" id="contenedor-preparacion">
+                <!-- Turnos en preparación -->
+            </div>
+        </div>
+
+        <div class="columna listos">
+            <div class="lista-turnos" id="contenedor-listos">
+                <!-- Turnos listos -->
+            </div>
         </div>
     </div>
 
-    <div class="columna listos">
-        <h1>Listos</h1>
-        <div class="lista-turnos" id="contenedor-listos">
-        </div>
+    <div class="footer-publicidad">
+        <!-- Reemplaza 'logo.png' con la ruta real de tu imagen -->
+        <img src="mascota.png" alt="Logo UMA Restaurante">
+        <h2>UMA RESTAURANTE</h2>
     </div>
 
     <script>
-        // URL de tu servidor FastAPI
         const API_URL = "http://192.168.100.36:8000/turnos";
 
         async function obtenerTurnos() {
@@ -125,7 +165,8 @@
             turnos.forEach(turno => {
                 const elementoTurno = document.createElement('div');
                 elementoTurno.className = 'turno-card';
-                elementoTurno.innerText = turno.id_pedido; 
+                // Añadimos ceros a la izquierda si quieres imitar el estilo "04"
+                elementoTurno.innerText = turno.id_pedido.toString().padStart(2, '0'); 
 
                 if (turno.estado_pedido === 'En Preparacion') {
                     divPreparacion.appendChild(elementoTurno);

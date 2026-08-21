@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UMA Restaurante | Acceso Operador</title>
+    <style>
+        :root {
+            --azul-marino: #0b3d70;
+            --rojo-carmesi: #E51636;
+            --blanco-humo: #FAFAFA;
+        }
+
+        /* --- LAYOUT DE PANTALLA DIVIDIDA --- */
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            height: 100vh;
+            background-color: var(--blanco-humo);
+        }
+
+        .panel-izquierdo {
+            flex: 1;
+            background-color: var(--azul-marino);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .panel-derecho {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: var(--blanco-humo);
+            padding: 40px;
+        }
+
+        /* --- ESTILOS DEL PANEL IZQUIERDO (TEXTO) --- */
+        h1 {
+            font-size: 42px;
+            margin-bottom: 10px;
+            font-weight: 900;
+        }
+
+        p {
+            font-size: 18px;
+            color: #cbd5e0;
+            margin-bottom: 40px;
+            max-width: 80%;
+        }
+
+        /* El input es de solo lectura para bloquear teclados de celular */
+        input[type="password"] {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            font-size: 36px;
+            text-align: center;
+            letter-spacing: 15px;
+            padding: 15px;
+            border-radius: 12px;
+            width: 250px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        #mensaje-error {
+            color: #ff6b6b;
+            margin-top: 15px;
+            font-weight: bold;
+            height: 20px; /* Mantiene el espacio aunque esté vacío */
+        }
+
+        /* --- ESTILOS DEL TECLADO ALEATORIO --- */
+        .teclado-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 90px);
+            gap: 20px;
+        }
+
+        .btn-tecla {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            border: none;
+            background: white;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+            font-size: 28px;
+            font-weight: 900;
+            color: var(--azul-marino);
+            cursor: pointer;
+            transition: all 0.1s ease;
+        }
+
+        .btn-tecla:active {
+            transform: scale(0.92);
+            background: var(--azul-marino);
+            color: white;
+        }
+
+        /* Botones fijos de acción */
+        .btn-borrar {
+            background: #e2e8f0;
+            color: var(--texto-gris);
+        }
+        .btn-borrar:active { background: #cbd5e0; color: black; }
+
+        .btn-entrar {
+            background: var(--rojo-carmesi);
+            color: white;
+        }
+        .btn-entrar:active { background: #c4122d; }
+
+        /* --- RESPONSIVIDAD PARA CELULARES Y TABLETS --- */
+        @media (max-width: 800px) {
+            body {
+                flex-direction: column;
+            }
+            .panel-izquierdo {
+                flex: 0.6; /* Toma un poco menos de espacio arriba */
+                padding: 30px 20px;
+            }
+            .panel-derecho {
+                flex: 1;
+                align-items: flex-start;
+                padding-top: 40px;
+            }
+            .teclado-grid {
+                grid-template-columns: repeat(3, 75px);
+                gap: 15px;
+            }
+            .btn-tecla {
+                width: 75px;
+                height: 75px;
+                font-size: 24px;
+            }
+            h1 { font-size: 32px; }
+            input[type="password"] { font-size: 28px; width: 200px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- MITAD IZQUIERDA -->
+    <div class="panel-izquierdo">
+        <h1>Bienvenido Operador</h1>
+        <p>Por favor, utilice el teclado dinámico para ingresar su PIN de seguridad.</p>
+        
+        <!-- Input readonly para forzar el uso de nuestra cuadrícula -->
+        <input type="password" id="pin-display" readonly placeholder="******" maxlength="6">
+        <div id="mensaje-error"></div>
+    </div>
+
+    <!-- MITAD DERECHA -->
+    <div class="panel-derecho">
+        <div id="contenedor-teclado" class="teclado-grid">
+            <!-- El teclado se generará automáticamente aquí con JavaScript -->
+        </div>
+    </div>
+
+    <script>
+        const IP_SERVER = "http://192.168.100.36:8000";
+        let pinActual = "";
+        const maxDigitos = 6;
+
+        // Función central: Algoritmo Fisher-Yates para barajar los números
+        function generarTecladoAleatorio() {
+            const contenedor = document.getElementById('contenedor-teclado');
+            contenedor.innerHTML = ''; // Limpiamos el teclado anterior
+            
+            // Creamos un array del 0 al 9
+            let numeros = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+            
+            // Mezclamos el array aleatoriamente
+            for (let i = numeros.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [numeros[i], numeros[j]] = [numeros[j], numeros[i]];
+            }
+
+            // Mapeamos los botones en una cuadrícula de 4 filas x 3 columnas (12 espacios)
+            // Los primeros 9 espacios son para los primeros 9 números mezclados
+            for (let i = 0; i < 9; i++) {
+                crearBotonNumero(contenedor, numeros[i]);
+            }
+
+            // Fila Inferior: Botón Borrar, El último número, y Botón Entrar
+            crearBotonAccion(contenedor, '⌫', 'btn-borrar', borrarUltimoDigito);
+            crearBotonNumero(contenedor, numeros[9]);
+            crearBotonAccion(contenedor, '✔', 'btn-entrar', procesarLogin);
+        }
+
+        // Funciones auxiliares para construir el HTML de los botones
+        function crearBotonNumero(contenedor, numero) {
+            const btn = document.createElement('button');
+            btn.className = 'btn-tecla';
+            btn.innerText = numero;
+            btn.onclick = () => agregarDigito(numero);
+            contenedor.appendChild(btn);
+        }
+
+        function crearBotonAccion(contenedor, simbolo, claseExtra, funcion) {
+            const btn = document.createElement('button');
+            btn.className = `btn-tecla ${claseExtra}`;
+            btn.innerText = simbolo;
+            btn.onclick = funcion;
+            contenedor.appendChild(btn);
+        }
+
+        // Lógica de tipeo
+        function agregarDigito(num) {
+            const input = document.getElementById('pin-display');
+            document.getElementById('mensaje-error').innerText = ""; // Limpiar errores previos
+            
+            if (pinActual.length < maxDigitos) {
+                pinActual += num;
+                input.value = pinActual;
+            }
+        }
+
+        function borrarUltimoDigito() {
+            const input = document.getElementById('pin-display');
+            pinActual = pinActual.slice(0, -1);
+            input.value = pinActual;
+        }
+
+        // Conexión con el Backend
+        async function procesarLogin() {
+            if (pinActual.length < 4) {
+                document.getElementById('mensaje-error').innerText = "El PIN debe tener al menos 4 dígitos.";
+                return;
+            }
+
+            const btnEntrar = document.querySelector('.btn-entrar');
+            btnEntrar.innerText = '...'; // Feedback visual de carga
+
+            try {
+                // Hacemos el llamado a tu endpoint de Python
+                const res = await fetch(`${IP_SERVER}/auth/admin`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pin: pinActual })
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    
+                    // Guardamos la llave de administrador en el navegador
+                    localStorage.setItem('uma_admin_sesion', JSON.stringify(data.usuario_admin));
+                    
+                    // Efecto visual de éxito y redirección a la Caja Registradora
+                    document.getElementById('pin-display').style.borderColor = "#27ae60";
+                    setTimeout(() => {
+                        window.location.href = 'admin.html';
+                    }, 500);
+                    
+                } else {
+                    // PIN Incorrecto: Mostramos error, limpiamos input y VOLVEMOS A BARAJAR
+                    document.getElementById('mensaje-error').innerText = "PIN incorrecto. Intente de nuevo.";
+                    pinActual = "";
+                    document.getElementById('pin-display').value = "";
+                    generarTecladoAleatorio(); 
+                }
+            } catch (error) {
+                document.getElementById('mensaje-error').innerText = "Error de conexión con el servidor.";
+            } finally {
+                btnEntrar.innerText = '✔';
+            }
+        }
+
+        // Ejecutar la creación del teclado al cargar la página
+        generarTecladoAleatorio();
+    </script>
+</body>
+</html>

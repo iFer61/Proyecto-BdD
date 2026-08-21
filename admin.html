@@ -1,5 +1,13 @@
 <!DOCTYPE html>
 <html lang="es">
+
+<script>
+        const adminSesion = JSON.parse(localStorage.getItem('uma_admin_sesion'));
+        if (!adminSesion) {
+            window.location.href = 'admin_login.html'; 
+        }
+    </script>
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -126,7 +134,10 @@
 <body>
 
     <div class="panel panel-izquierdo">
-        <h2>Ingresar Nuevo Pedido</h2>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 2px solid var(--rojo-carmesi); padding-bottom: 10px;">
+            <h2 style="border-bottom: none; margin: 0; padding: 0;">Ingresar Nuevo Pedido</h2>
+            <button type="button" onclick="cerrarSesionAdmin()" style="width: auto; margin-top: 0; padding: 8px 15px; background: transparent; border: 1px solid var(--rojo-carmesi); color: var(--rojo-carmesi); border-radius: 6px; font-size: 14px; cursor: pointer; transition: all 0.2s;">Cerrar Sesión</button>
+        </div>
         <form id="form-pedido" onsubmit="enviarPedido(event)">
             
             <div class="campo" style="background-color: #f8f9fa; padding: 10px; border-radius: 8px; border: 1px solid #e0e0e0;">
@@ -331,7 +342,7 @@
             }
         }
 
-        // --- Transmisión a la Customer Facing Display (CFD)---
+       // --- Transmisión a la Customer Facing Display (CFD)---
         function transmitirOrdenEnVivo() {
             let itemsActivos = [];
             document.querySelectorAll('.cantidad-input').forEach(input => {
@@ -344,7 +355,16 @@
                     });
                 }
             });
-            localStorage.setItem('uma_orden_vivo', JSON.stringify({ items: itemsActivos }));
+
+            // Extraemos el primer nombre del cajero desde la sesión de administrador
+            const sesionAdmin = JSON.parse(localStorage.getItem('uma_admin_sesion'));
+            const nombreOperador = sesionAdmin ? sesionAdmin.nombre.split(' ')[0] : 'Operador';
+
+            // Lo empaquetamos junto con los productos
+            localStorage.setItem('uma_orden_vivo', JSON.stringify({ 
+                items: itemsActivos,
+                operador: nombreOperador
+            }));
         }
 
         // --- Enviar Pedido ---
@@ -437,6 +457,14 @@
         }
 
         cargarDatosIniciales();
+
+        // --- CERRAR SESIÓN SEGURO ---
+        function cerrarSesionAdmin() {
+            localStorage.removeItem('uma_admin_sesion');
+            // Usamos 'replace' para destruir el historial y bloquear el botón "Atrás"
+            window.location.replace('admin_login.html'); 
+        }
+
     </script>
 </body>
 </html>

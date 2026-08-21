@@ -1,17 +1,19 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <script>
-        // Bloqueo de ruta: Si no hay sesión, patada al login
-        const sesion = JSON.parse(localStorage.getItem('uma_sesion'));
-        if (!sesion) {
-            window.location.href = 'login.html';
-        }
-    </script>
-
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>UMA Restaurante | Reservaciones</title>
+    
+    <!-- GUARDIA DE SEGURIDAD (Ahora en la ubicación correcta del Head) -->
+    <script>
+        const sesionActiva = JSON.parse(localStorage.getItem('uma_sesion'));
+        if (!sesionActiva) {
+            // Usamos replace desde aquí para que no quede rastro en el historial
+            window.location.replace('login.html'); 
+        }
+    </script>
+
     <style>
         :root {
             --azul-marino: #0b3d70;
@@ -20,7 +22,7 @@
             --blanco-puro: #FFFFFF;
             --texto-gris: #4a5568;
             --borde-suave: #e2e8f0;
-            --exito: #34c759; /* Verde para usuario encontrado */
+            --exito: #34c759;
         }
 
         body { 
@@ -46,19 +48,38 @@
 
         .header-reserva {
             text-align: center;
-            margin-bottom: 30px;
+            margin-bottom: 25px;
         }
 
-        .header-reserva h2 { 
-            margin: 0; 
-            font-size: 28px;
-            font-weight: 800;
+        .header-reserva h2 { margin: 0; font-size: 28px; font-weight: 800; }
+        
+        /* Tarjeta de Identidad del Usuario */
+        .tarjeta-identidad {
+            background-color: rgba(11, 61, 112, 0.03);
+            border: 1px solid var(--borde-suave);
+            border-radius: 12px;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
         }
 
-        .header-reserva p {
-            color: var(--texto-gris);
-            margin-top: 8px;
+        .info-usuario p { margin: 0; color: var(--texto-gris); font-size: 14px; }
+        .info-usuario h4 { margin: 5px 0 0 0; color: var(--azul-marino); font-size: 18px; }
+        
+        .btn-logout {
+            background: transparent;
+            border: 1px solid var(--rojo-carmesi);
+            color: var(--rojo-carmesi);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
         }
+        .btn-logout:hover { background: var(--rojo-carmesi); color: white; }
 
         .grid-inputs {
             display: grid;
@@ -66,21 +87,10 @@
             gap: 20px;
         }
 
-        .campo { 
-            margin-bottom: 25px; 
-            display: flex; 
-            flex-direction: column; 
-        }
+        .campo { margin-bottom: 20px; display: flex; flex-direction: column; }
+        .campo.full-width { grid-column: 1 / -1; }
 
-        .campo.full-width {
-            grid-column: 1 / -1;
-        }
-
-        label { 
-            font-weight: 700; 
-            margin-bottom: 8px; 
-            font-size: 14px;
-        }
+        label { font-weight: 700; margin-bottom: 8px; font-size: 14px; }
 
         input { 
             padding: 14px; 
@@ -90,27 +100,15 @@
             transition: all 0.3s ease;
             outline: none;
             color: var(--azul-marino);
-            font-weight: 500;
         }
+        input:focus { border-color: var(--azul-marino); }
 
-        input:focus {
-            border-color: var(--azul-marino);
-        }
-
-        /* Mensajes de feedback bajo los inputs */
-        .feedback-text {
-            font-size: 12px;
-            margin-top: 6px;
-            font-weight: 600;
-            min-height: 15px; /* Evita que el diseño salte */
-        }
-
-        /* --- CUADRÍCULA DE MESAS --- */
+        /* Cuadrícula de Mesas */
         .contenedor-mesas {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
             gap: 15px;
-            margin-top: 10px;
+            margin-top: 5px;
         }
 
         .tarjeta-mesa {
@@ -123,12 +121,7 @@
             background-color: var(--blanco-puro);
         }
 
-        .tarjeta-mesa:hover {
-            border-color: var(--rojo-carmesi);
-            transform: translateY(-3px);
-            box-shadow: 0 5px 15px rgba(229, 22, 54, 0.1);
-        }
-
+        .tarjeta-mesa:hover { border-color: var(--rojo-carmesi); transform: translateY(-3px); }
         .tarjeta-mesa.seleccionada {
             border-color: var(--rojo-carmesi);
             background-color: rgba(229, 22, 54, 0.05);
@@ -140,7 +133,7 @@
 
         #error-mesa { color: var(--rojo-carmesi); font-size: 13px; margin-top: 8px; display: none; }
 
-        hr { border: none; border-top: 2px dashed var(--borde-suave); margin: 20px 0; }
+        hr { border: none; border-top: 2px dashed var(--borde-suave); margin: 25px 0; }
 
         .btn-submit { 
             background-color: var(--rojo-carmesi); 
@@ -153,7 +146,6 @@
             font-weight: 800; 
             width: 100%; 
             transition: transform 0.2s, background-color 0.2s;
-            margin-top: 10px;
         }
 
         .btn-submit:hover { background-color: #c4122d; transform: translateY(-2px); }
@@ -161,47 +153,25 @@
         @media (max-width: 600px) { .grid-inputs { grid-template-columns: 1fr; } }
     </style>
 </head>
-
-
 <body>
 
     <div class="panel-formulario">
         <div class="header-reserva">
             <h2>Reserva tu Mesa</h2>
-            <p>Asegura tu lugar en UMA Restaurante para hoy mismo.</p>
+        </div>
+
+        <!-- TARJETA DE CONFIRMACIÓN DE IDENTIDAD -->
+        <div class="tarjeta-identidad">
+            <div class="info-usuario">
+                <p>Reservando a nombre de:</p>
+                <h4 id="display-nombre">Cargando...</h4>
+                <p id="display-telefono" style="margin-top: 3px;"></p>
+            </div>
+            <!-- Botón corregido con la función actualizada -->
+            <button class="btn-logout" onclick="cerrarSesion()">Cambiar de cuenta</button>
         </div>
 
         <form id="form-reserva" onsubmit="guardarReservacion(event)">
-            
-            <div class="grid-inputs">
-                <div class="campo">
-                    <label>Teléfono de Contacto:</label>
-                    <input type="tel" id="telefono_cliente" required placeholder="Ej: 0991234567">
-                    <div id="feedback-telefono" class="feedback-text" style="color: var(--texto-gris);">Ingresa tu número para buscarte</div>
-                </div>
-                <div class="campo">
-                    <label>Nombre del Titular:</label>
-                    <input type="text" id="nombre_cliente" required placeholder="Ej: Juan Pérez">
-                </div>
-            </div>
-
-            <!-- NUEVA SECCIÓN: Registro extendido (Oculto por defecto) -->
-            <div id="seccion-registro-nuevo" style="display: none; background-color: rgba(11, 61, 112, 0.03); padding: 20px; border-radius: 12px; border: 1px dashed var(--borde-suave); margin-bottom: 25px;">
-                <p style="margin-top: 0; font-size: 14px; color: var(--rojo-carmesi); font-weight: 700;">¿Cliente nuevo? Registra tus datos para agilizar futuras reservas (Opcional)</p>
-                <div class="grid-inputs">
-                    <div class="campo" style="margin-bottom: 0;">
-                        <label>Correo Electrónico:</label>
-                        <input type="email" id="email_cliente" placeholder="Ej: correo@mail.com">
-                    </div>
-                    <div class="campo" style="margin-bottom: 0;">
-                        <label>Dirección:</label>
-                        <input type="text" id="direccion_default" placeholder="Ej: Av. Principal 123">
-                    </div>
-                </div>
-            </div>
-            <!-- --------------------------------------------------------------- -->
-            
-            <hr>
             
             <div class="campo full-width">
                 <label>Elige tu mesa ideal:</label>
@@ -230,56 +200,25 @@
     </div>
 
     <script>
-        const API_URL_BASE = "http://192.168.100.36:8000"; // IP Maestra
+        const API_URL_BASE = "http://192.168.100.36:8000"; 
         
-        // --- NUEVA LÓGICA: BÚSQUEDA DE CLIENTE EN TIEMPO REAL ---
-        document.getElementById('telefono_cliente').addEventListener('blur', async function() {
-            const telefono = this.value.trim();
-            const feedback = document.getElementById('feedback-telefono');
-            const inputNombre = document.getElementById('nombre_cliente');
-            const seccionNuevo = document.getElementById('seccion-registro-nuevo');
-
-            if (telefono.length >= 9) {
-                feedback.innerText = "Buscando en el sistema...";
-                feedback.style.color = "var(--azul-marino)";
-
-                try {
-                    const res = await fetch(`${API_URL_BASE}/clientes/buscar/${telefono}`);
-                    if (res.ok) {
-                        const data = await res.json();
-                        
-                        if (data.encontrado) {
-                            inputNombre.value = data.nombre;
-                            inputNombre.style.borderColor = "var(--exito)";
-                            inputNombre.style.backgroundColor = "rgba(52, 199, 89, 0.05)";
-                            feedback.innerText = `¡Hola de nuevo, ${data.nombre.split(' ')[0]}!`;
-                            feedback.style.color = "var(--exito)";
-
-                            // Si lo encontramos, nos aseguramos de ocultar la caja extra y limpiarla
-                            seccionNuevo.style.display = 'none';
-                            document.getElementById('email_cliente').value = '';
-                            document.getElementById('direccion_default').value = '';
-
-                        } else {
-                            // Usuario nuevo: Limpiar
-                            inputNombre.value = "";
-                            inputNombre.style.borderColor = "var(--borde-suave)";
-                            inputNombre.style.backgroundColor = "var(--blanco-puro)";
-                            feedback.innerText = "Número no registrado.";
-                            feedback.style.color = "var(--texto-gris)";
-
-                            // Como es cliente nuevo, desplegamos la caja de registro
-                            seccionNuevo.style.display = 'block';
-                        }
-                    }
-                } catch (error) {
-                    console.error("Error buscando cliente:", error);
-                    feedback.innerText = "";
-                }
+        // 1. Mostrar los datos de la sesión al cargar
+        document.addEventListener('DOMContentLoaded', () => {
+            const sesion = JSON.parse(localStorage.getItem('uma_sesion'));
+            if (sesion) {
+                document.getElementById('display-nombre').innerText = sesion.nombre;
+                document.getElementById('display-telefono').innerText = `Tel: ${sesion.telefono}`;
             }
         });
 
-        // --- LÓGICA DE MESAS (Sin cambios) ---
+        // 2. Función para cerrar sesión (Corregida con replace)
+        function cerrarSesion() {
+            localStorage.removeItem('uma_sesion');
+            // 'replace' sobrescribe el historial, bloqueando la flecha de "Atrás" del navegador
+            window.location.replace('login.html');
+        }
+
+        // 3. Cargar las mesas disponibles
         async function cargarMesas() {
             try {
                 const res = await fetch(`${API_URL_BASE}/mesas`);
@@ -291,7 +230,7 @@
                 mesas.forEach(mesa => {
                     const tarjeta = document.createElement('div');
                     tarjeta.className = 'tarjeta-mesa';
-                    tarjeta.innerHTML = `<h3>Mesa ${mesa.numero_mesa}</h3><p>Hasta ${mesa.capacidad} personas</p>`;
+                    tarjeta.innerHTML = `<h3>Mesa ${mesa.numero_mesa}</h3><p>Hasta ${mesa.capacidad} pax</p>`;
                     
                     tarjeta.onclick = function() {
                         document.querySelectorAll('.tarjeta-mesa').forEach(t => t.classList.remove('seleccionada'));
@@ -306,7 +245,7 @@
             }
         }
 
-        // --- ENVÍO DE FORMULARIO (Sin cambios estructurales) ---
+        // 4. Enviar el formulario inyectando la sesión
         async function guardarReservacion(event) {
             event.preventDefault();
 
@@ -318,10 +257,13 @@
 
             let fechaMySQL = document.getElementById('fecha_hora').value.replace('T', ' ') + ':00'; 
             const btn = document.getElementById('btn-confirmar');
+            const sesion = JSON.parse(localStorage.getItem('uma_sesion')); 
 
             const datos = {
                 nombre_cliente: sesion.nombre,
                 telefono_cliente: sesion.telefono,
+                email_cliente: sesion.email || null,
+                direccion_default: sesion.direccion_default || null,
                 id_mesa: parseInt(idMesaInput),
                 fecha_hora: fechaMySQL,
                 numero_personas: parseInt(document.getElementById('num_personas').value)
@@ -341,12 +283,6 @@
                     document.getElementById('form-reserva').reset();
                     document.getElementById('id_mesa').value = '';
                     document.querySelectorAll('.tarjeta-mesa').forEach(t => t.classList.remove('seleccionada'));
-                    
-                    // Resetear los estilos verdes del autocompletado
-                    document.getElementById('nombre_cliente').style.borderColor = "var(--borde-suave)";
-                    document.getElementById('nombre_cliente').style.backgroundColor = "var(--blanco-puro)";
-                    document.getElementById('feedback-telefono').innerText = "Ingresa tu número para buscarte";
-                    document.getElementById('feedback-telefono').style.color = "var(--texto-gris)";
                     
                     btn.innerText = "¡Mesa Reservada con Éxito!";
                     btn.style.backgroundColor = "var(--exito)";
@@ -367,71 +303,6 @@
         }
 
         cargarMesas();
-
-        // --- ENVÍO DE FORMULARIO ACTUALIZADO ---
-        async function guardarReservacion(event) {
-            event.preventDefault();
-
-            const idMesaInput = document.getElementById('id_mesa').value;
-            if (!idMesaInput) {
-                document.getElementById('error-mesa').style.display = 'block';
-                return;
-            }
-
-            let fechaMySQL = document.getElementById('fecha_hora').value.replace('T', ' ') + ':00'; 
-            const btn = document.getElementById('btn-confirmar');
-
-            // Añadimos el email y la dirección al paquete de datos
-            const datos = {
-                nombre_cliente: document.getElementById('nombre_cliente').value,
-                telefono_cliente: document.getElementById('telefono_cliente').value,
-                email_cliente: document.getElementById('email_cliente').value || null,
-                direccion_default: document.getElementById('direccion_default').value || null,
-                id_mesa: parseInt(idMesaInput),
-                fecha_hora: fechaMySQL,
-                numero_personas: parseInt(document.getElementById('num_personas').value)
-            };
-
-            try {
-                const textoOriginal = btn.innerText;
-                btn.innerText = "Procesando...";
-                
-                const res = await fetch(`${API_URL_BASE}/reservaciones`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(datos)
-                });
-
-                if (res.ok) {
-                    document.getElementById('form-reserva').reset();
-                    document.getElementById('id_mesa').value = '';
-                    document.querySelectorAll('.tarjeta-mesa').forEach(t => t.classList.remove('seleccionada'));
-                    
-                    document.getElementById('nombre_cliente').style.borderColor = "var(--borde-suave)";
-                    document.getElementById('nombre_cliente').style.backgroundColor = "var(--blanco-puro)";
-                    document.getElementById('feedback-telefono').innerText = "Ingresa tu número para buscarte";
-                    document.getElementById('feedback-telefono').style.color = "var(--texto-gris)";
-                    
-                    // Escondemos la caja de registro si estaba abierta
-                    document.getElementById('seccion-registro-nuevo').style.display = 'none';
-                    
-                    btn.innerText = "¡Mesa Reservada con Éxito!";
-                    btn.style.backgroundColor = "var(--exito)";
-                    
-                    setTimeout(() => {
-                        btn.innerText = textoOriginal;
-                        btn.style.backgroundColor = "var(--rojo-carmesi)";
-                    }, 3000);
-
-                } else {
-                    const errorJson = await res.json();
-                    alert("Error: " + errorJson.detail);
-                    btn.innerText = textoOriginal;
-                }
-            } catch (error) {
-                alert("No se pudo conectar con el servidor.");
-            }
-        }
     </script>
 </body>
 </html>

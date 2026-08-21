@@ -93,7 +93,7 @@
 
     <header>
         <div>UMA Restaurante</div>
-        <div style="font-size: 18px; font-weight: normal;">¡Bienvenido!</div>
+        <div style="font-size: 18px; font-weight: normal;" id="header-saludo">¡Bienvenido!</div>
     </header>
 
     <div id="pantalla-reposo">
@@ -128,19 +128,25 @@
             const activa = document.getElementById('pantalla-activa');
             const lista = document.getElementById('lista-orden');
             const montoVivo = document.getElementById('monto-vivo');
+            const saludo = document.getElementById('header-saludo'); // Capturamos la cabecera
 
-            // Si el cajero borró todo o acaba de enviar el pedido, volvemos a la pantalla de espera
+            // Si el cajero borró todo o acaba de enviar el pedido, volvemos al estado inicial
             if (!orden || orden.items.length === 0) {
                 reposo.style.display = 'flex';
                 activa.style.display = 'none';
+                saludo.innerText = '¡Bienvenido!'; // Restauramos el saludo base
                 return;
             }
 
-            // Si hay productos, mostramos la cuenta
+            // Si hay productos, mostramos la cuenta y el nombre del operador
             reposo.style.display = 'none';
             activa.style.display = 'flex';
-            lista.innerHTML = '';
+            
+            if (orden.operador) {
+                saludo.innerText = `Atendido por ${orden.operador}`;
+            }
 
+            lista.innerHTML = '';
             let total = 0;
 
             orden.items.forEach(item => {

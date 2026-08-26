@@ -1,67 +1,92 @@
 <!DOCTYPE html>
 <html lang="es">
-<script>
-    const adminSesion = JSON.parse(localStorage.getItem('uma_admin_sesion'));
-    if (!adminSesion) {
-        window.location.href = 'admin_login.html'; 
-    }
-</script>
-<style>
-        /* Variables de paleta moderna y elegante */
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UMA Restaurante | Control de Mesas</title>
+    
+    <!-- GUARDIA DE SEGURIDAD -->
+    <script>
+        const adminSesion = JSON.parse(localStorage.getItem('uma_admin_sesion'));
+        if (!adminSesion) {
+            window.location.replace('admin_login.html'); // Bloquea el botón de "Atrás"
+        }
+    </script>
+
+    <style>
+        /* Paleta Corporativa UMA */
         :root {
-            --bg-app: #f0f2f5;
-            --text-main: #1d1d1f;
-            --text-muted: #86868b;
-            --card-bg: #ffffff;
+            --azul-marino: #0b3d70;
+            --rojo-carmesi: #E51636;
+            --blanco-humo: #FAFAFA;
+            --blanco-puro: #FFFFFF;
+            --texto-gris: #4a5568;
+            --borde-suave: #e2e8f0;
             
-            /* Colores de estado vibrantes */
+            /* Colores de estado semánticos */
             --estado-libre: #34c759;
-            --estado-ocupada: #ff3b30;
-            --estado-reservada: #ff9500;
+            --estado-ocupada: #E51636; /* Usamos el rojo de la marca */
+            --estado-reservada: #f39c12;
             
-            --shadow-sm: 0 4px 6px rgba(0, 0, 0, 0.04);
-            --shadow-hover: 0 12px 24px rgba(0, 0, 0, 0.08);
-            --radius-lg: 20px;
-            --radius-sm: 10px;
+            --shadow-sm: 0 4px 6px rgba(11, 61, 112, 0.05);
+            --shadow-hover: 0 10px 20px rgba(11, 61, 112, 0.1);
         }
 
-        /* Reseteo y tipografía limpia (Estilo Apple/Moderna) */
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            background-color: var(--bg-app);
-            color: var(--text-main);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--blanco-humo);
+            color: var(--azul-marino);
             margin: 0;
             padding: 40px;
             box-sizing: border-box;
             min-height: 100vh;
         }
 
-        /* Encabezado minimalista */
-        header {
-            margin-bottom: 40px;
+        /* Encabezado unificado al estilo de la caja registradora */
+        .header-mesas {
             display: flex;
             justify-content: space-between;
             align-items: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid var(--rojo-carmesi);
+            padding-bottom: 15px;
         }
 
-        header h1 {
+        .header-mesas h2 {
             margin: 0;
-            font-size: 32px;
+            font-size: 28px;
             font-weight: 800;
-            letter-spacing: -0.5px;
+            color: var(--azul-marino);
         }
 
-        /* Cuadrícula adaptable y espaciosa */
+        .btn-logout {
+            padding: 8px 15px;
+            background: transparent;
+            border: 1px solid var(--rojo-carmesi);
+            color: var(--rojo-carmesi);
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-logout:hover {
+            background: var(--rojo-carmesi);
+            color: white;
+        }
+
+        /* Cuadrícula adaptable */
         #grid-mesas {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
             gap: 25px;
         }
 
-        /* Diseño de Tarjeta (Card) Premium */
+        /* Diseño de Tarjeta Premium */
         .tarjeta-mesa {
-            background: var(--card-bg);
-            border-radius: var(--radius-lg);
+            background: var(--blanco-puro);
+            border-radius: 12px;
             padding: 25px;
             box-shadow: var(--shadow-sm);
             display: flex;
@@ -70,7 +95,7 @@
             position: relative;
             overflow: hidden;
             transition: all 0.3s ease;
-            border: 1px solid rgba(0,0,0,0.02);
+            border: 1px solid var(--borde-suave);
         }
 
         .tarjeta-mesa:hover {
@@ -78,21 +103,16 @@
             box-shadow: var(--shadow-hover);
         }
 
-        /* Cabecera de la tarjeta */
-        .tarjeta-mesa h2 {
-            margin: 0 0 15px 0;
-            font-size: 24px;
-            font-weight: 700;
+        .tarjeta-mesa h3 {
+            margin: 0 0 10px 0;
+            font-size: 22px;
+            font-weight: 800;
         }
 
-        /* Información secundaria */
         .tarjeta-mesa p {
-            margin: 5px 0;
-            font-size: 15px;
-            color: var(--text-muted);
-            display: flex;
-            align-items: center;
-            gap: 8px;
+            margin: 0;
+            font-size: 14px;
+            color: var(--texto-gris);
         }
 
         /* Etiquetas de Estado (Badges) */
@@ -100,114 +120,114 @@
             display: inline-block;
             padding: 6px 12px;
             border-radius: 20px;
-            font-size: 13px;
-            font-weight: 700;
+            font-size: 12px;
+            font-weight: 800;
             text-transform: uppercase;
             letter-spacing: 0.5px;
             margin-top: 15px;
             margin-bottom: 5px;
+            width: max-content;
         }
 
-        /* Clases dinámicas inyectadas por JS */
-        .mesa-libre .badge-estado {
-            background-color: rgba(52, 199, 89, 0.15);
-            color: var(--estado-libre);
-        }
-        
-        .mesa-ocupada .badge-estado {
-            background-color: rgba(255, 59, 48, 0.15);
-            color: var(--estado-ocupada);
-        }
+        /* Colores inyectados según el estado */
+        .mesa-libre .badge-estado { background-color: rgba(52, 199, 89, 0.1); color: var(--estado-libre); }
+        .mesa-ocupada .badge-estado { background-color: rgba(229, 22, 54, 0.1); color: var(--estado-ocupada); }
+        .mesa-reservada .badge-estado { background-color: rgba(243, 156, 18, 0.1); color: var(--estado-reservada); }
 
-        .mesa-reservada .badge-estado {
-            background-color: rgba(255, 149, 0, 0.15);
-            color: var(--estado-reservada);
-        }
-
-        /* Acento visual superior */
+        /* Acento visual superior de la tarjeta */
         .tarjeta-mesa::before {
             content: '';
             position: absolute;
             top: 0;
             left: 0;
             right: 0;
-            height: 6px;
+            height: 5px;
         }
-
         .mesa-libre::before { background-color: var(--estado-libre); }
         .mesa-ocupada::before { background-color: var(--estado-ocupada); }
         .mesa-reservada::before { background-color: var(--estado-reservada); }
 
-        /* Botón de acción moderno */
-        button {
+        /* Botón de cobro */
+        .btn-cobrar {
             margin-top: 20px;
-            padding: 14px;
-            background-color: var(--text-main);
+            padding: 12px;
+            background-color: var(--azul-marino);
             color: white;
             border: none;
-            border-radius: var(--radius-sm);
+            border-radius: 8px;
             font-size: 14px;
-            font-weight: 600;
+            font-weight: 700;
             cursor: pointer;
-            transition: all 0.2s;
+            transition: background-color 0.2s;
             width: 100%;
         }
 
-        button:hover {
-            background-color: #000000;
-            transform: scale(1.02);
-        }
-
-        button:active {
-            transform: scale(0.98);
-        }
+        .btn-cobrar:hover { background-color: #082d54; }
     </style>
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestión de Mesas</title>
 </head>
 <body>
 
-    <!-- Tu encabezado de Figma iría aquí -->
-    <header>
-        <h1>Control de Mesas</h1>
+    <header class="header-mesas">
+        <h2>Control de Salón (Mesas)</h2>
+        <!-- Identificador del operador y botón de salida segura -->
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <span id="nombre-operador" style="font-size: 14px; font-weight: bold; color: var(--texto-gris);"></span>
+            <button type="button" class="btn-logout" onclick="cerrarSesionAdmin()">Cerrar Sesión</button>
+        </div>
     </header>
 
-    <!-- Contenedor principal donde JavaScript inyectará las mesas -->
     <main>
         <div id="grid-mesas">
-            <!-- Las mesas aparecerán aquí dinámicamente -->
+            <p style="color: var(--texto-gris);">Cargando estado del salón...</p>
         </div>
     </main>
 
     <script>
-        // 1. Apuntamos a la raíz de tu servidor local
+        // NUEVA IP DEL ACCESS POINT FÍSICO
         const API_URL = 'http://192.168.1.100:8000';
 
-        // 2. Función principal
+        // 1. Cargar nombre del operador en la cabecera
+        document.addEventListener('DOMContentLoaded', () => {
+            const adminSesion = JSON.parse(localStorage.getItem('uma_admin_sesion'));
+            if (adminSesion) {
+                document.getElementById('nombre-operador').innerText = `Operador: ${adminSesion.nombre.split(' ')[0]}`;
+            }
+            cargarMesas();
+        });
+
+        // 2. Función de Cierre de Sesión Seguro
+        function cerrarSesionAdmin() {
+            localStorage.removeItem('uma_admin_sesion');
+            window.location.replace('admin_login.html'); 
+        }
+
+        // 3. Función principal de carga
         async function cargarMesas() {
             try {
-                // Aquí definimos "respuesta" para que la siguiente línea no falle
                 const respuesta = await fetch(`${API_URL}/estado-mesas`);
-                const mesas = await respuesta.json();
+                if (!respuesta.ok) throw new Error("Error en la respuesta del servidor");
                 
+                const mesas = await respuesta.json();
                 const contenedor = document.getElementById('grid-mesas');
-                contenedor.innerHTML = ''; // Limpiar antes de recargar
+                contenedor.innerHTML = ''; 
 
                 mesas.forEach(mesa => {
                     const tarjeta = document.createElement('div');
                     tarjeta.className = `tarjeta-mesa mesa-${mesa.estado.toLowerCase()}`;
                     
                     tarjeta.innerHTML = `
-                        <h2>Mesa ${mesa.numero_mesa}</h2>
-                        <p>Capacidad: ${mesa.capacidad} personas</p>
-                        <div class="badge-estado">${mesa.estado}</div>
+                        <div>
+                            <h3>Mesa ${mesa.numero_mesa}</h3>
+                            <p>Capacidad: ${mesa.capacidad} pax</p>
+                            <div class="badge-estado">${mesa.estado}</div>
+                        </div>
                     `;
 
+                    // Si está ocupada, agregamos el botón de cobro
                     if (mesa.estado === 'Ocupada') {
                         const botonCobrar = document.createElement('button');
-                        botonCobrar.innerText = 'Cobrar y Liberar';
+                        botonCobrar.className = 'btn-cobrar';
+                        botonCobrar.innerText = '✔ Cobrar y Liberar';
                         botonCobrar.onclick = () => cobrarMesa(mesa.id_mesa);
                         tarjeta.appendChild(botonCobrar);
                     }
@@ -216,13 +236,13 @@
                 });
             } catch (error) {
                 console.error("Error al cargar las mesas:", error);
-                alert("Verifica que Uvicorn esté encendido.");
+                document.getElementById('grid-mesas').innerHTML = '<p style="color: var(--rojo-carmesi);">Error de conexión con el servidor (Verifica la IP o Uvicorn).</p>';
             }
         }
 
-        // 3. Función para cobrar
+        // 4. Función para cobrar (Protegida)
         async function cobrarMesa(idMesa) {
-            if (!confirm(`¿Estás seguro de cobrar y liberar la mesa ${idMesa}?`)) return;
+            if (!confirm(`¿Confirmas el pago y liberación de la Mesa ${idMesa}?`)) return;
 
             try {
                 const respuesta = await fetch(`${API_URL}/mesas/${idMesa}/cobrar`, {
@@ -231,18 +251,15 @@
                 });
 
                 if (respuesta.ok) {
-                    cargarMesas(); // Recargamos para ver la mesa libre
+                    cargarMesas(); // Recarga visual instantánea
                 } else {
                     const errorData = await respuesta.json();
                     alert(`Error: ${errorData.detail}`);
                 }
             } catch (error) {
-                console.error("Error al cobrar la mesa:", error);
+                alert("Error de red al intentar cobrar la mesa.");
             }
         }
-
-        // 4. Ejecutar al cargar la página
-        document.addEventListener('DOMContentLoaded', cargarMesas);
     </script>
 </body>
 </html>

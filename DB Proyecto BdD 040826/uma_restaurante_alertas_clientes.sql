@@ -34,7 +34,7 @@ CREATE TABLE `alertas_clientes` (
   KEY `id_cliente` (`id_cliente`),
   CONSTRAINT `alertas_clientes_ibfk_1` FOREIGN KEY (`id_pedido`) REFERENCES `pedidos` (`id_pedido`),
   CONSTRAINT `alertas_clientes_ibfk_2` FOREIGN KEY (`id_cliente`) REFERENCES `clientes` (`id_cliente`)
-) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -43,7 +43,6 @@ CREATE TABLE `alertas_clientes` (
 
 LOCK TABLES `alertas_clientes` WRITE;
 /*!40000 ALTER TABLE `alertas_clientes` DISABLE KEYS */;
-INSERT INTO `alertas_clientes` VALUES (3,3,1,'¡Tu orden está lista para ser recogida!',0,'2026-06-11 22:22:45'),(4,4,1,'¡Tu orden está lista para ser recogida!',0,'2026-08-12 23:50:58'),(5,4,1,'¡Tu orden está lista para ser recogida!',0,'2026-08-12 23:50:58');
 /*!40000 ALTER TABLE `alertas_clientes` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -56,4 +55,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-08-14 11:52:33
+-- Dump completed on 2026-08-25 22:04:31

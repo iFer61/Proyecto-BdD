@@ -224,27 +224,51 @@
         }
 
         // --- LÓGICA DE REGISTRO ORIGINAL ---
+        // --- LÓGICA DE REGISTRO BLINDADA ---
         async function procesarRegistro(e) {
             e.preventDefault();
+            const telefonoIngresado = document.getElementById('reg_telefono').value;
             const payload = {
                 nombre: document.getElementById('reg_nombre').value,
-                telefono: document.getElementById('reg_telefono').value,
+                telefono: telefonoIngresado,
                 email: document.getElementById('reg_email').value || null
             };
             
             try {
-                const res = await fetch(`${API_URL}/auth/registro`, {
+                // 1. Registramos al usuario en la base de datos
+                const resRegistro = await fetch(`${API_URL}/auth/registro`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload)
                 });
 
-                if (res.ok) {
-                    const data = await res.json();
-                    localStorage.setItem('uma_sesion', JSON.stringify(data.usuario));
-                    window.location.replace('recepcion_reservaciones.html');
+                if (resRegistro.ok) {
+                    // 2. Si se registró bien, solicitamos el OTP automáticamente
+                    telefonoActual = telefonoIngresado; // Guardamos el número en la variable global
+                    
+                    const resOtp = await fetch(`${API_URL}/auth/solicitar-otp`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ telefono: telefonoActual })
+                    });
+
+                    if (resOtp.ok) {
+                        // 3. Cambiamos la interfaz a la pestaña de "Ingresar" -> Paso 2
+                        document.querySelectorAll('.tab').forEach(t => t.classList.remove('activa'));
+                        document.querySelectorAll('.form-section').forEach(f => f.classList.remove('activa'));
+                        
+                        document.querySelectorAll('.tab')[0].classList.add('activa'); // Resaltar pestaña Login
+                        document.getElementById('form-login-step2').classList.add('activa'); // Mostrar cajas del código
+                        document.getElementById('login_codigo').focus(); // Poner el cursor listo para escribir
+                        
+                        document.getElementById('form-registro').reset(); // Limpiar el formulario
+                    } else {
+                        const errOtp = await resOtp.json();
+                        alert("Registro exitoso, pero hubo un error al enviar el código: " + errOtp.detail);
+                    }
+
                 } else {
-                    const err = await res.json();
+                    const err = await resRegistro.json();
                     alert(err.detail);
                 }
             } catch (error) {

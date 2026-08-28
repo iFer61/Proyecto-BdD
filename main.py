@@ -298,25 +298,22 @@ def login_cliente(datos: LoginCliente):
 
 @app.post("/auth/registro")
 def registro_cliente(datos: RegistroCliente):
-    """Registra un nuevo cliente para darle acceso inmediato."""
     conn = get_db_connection()
     if not conn: raise HTTPException(status_code=500, detail="Error de BD")
     try:
         cursor = conn.cursor()
         # Verificar que no exista ya
-        cursor.execute("SELECT id_cliente FROM Clientes WHERE telefono = %s", (datos.telefono,))
+        cursor.execute("SELECT id_cliente FROM clientes WHERE telefono = %s", (datos.telefono,))
         if cursor.fetchone():
             raise HTTPException(status_code=400, detail="Este teléfono ya está registrado.")
             
-        sql = "INSERT INTO Clientes (nombre, telefono, email, direccion_default) VALUES (%s, %s, %s, %s)"
+        sql = "INSERT INTO clientes (nombre, telefono, email, direccion_default) VALUES (%s, %s, %s, %s)"
         cursor.execute(sql, (datos.nombre, datos.telefono, datos.email, datos.direccion))
-        id_nuevo = cursor.lastrowid
         conn.commit()
         
-        return {
-            "acceso": True, 
-            "usuario": {"id_cliente": id_nuevo, "nombre": datos.nombre, "telefono": datos.telefono}
-        }
+        # Solo informamos que se creó, no damos acceso.
+        return {"status": "success", "mensaje": "Cliente registrado exitosamente."}
+        
     finally:
         cursor.close(), conn.close()
 

@@ -1,9 +1,12 @@
 from typing import List, Optional  # noqa: UP035
 
 import mysql.connector
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from mysql.connector import Error
+from pydantic import BaseModel
+import secrets
+from datetime import datetime, timedelta
 from pydantic import BaseModel
 
 app = FastAPI(title="Sistema de Restaurante UMA")
@@ -149,10 +152,106 @@ def obtener_calculadora(tipo_pedido: str) -> CalculadoraPedido:
     else:
         return PedidoLocal()
 
+#=========================================================
+#SISTEMA DE AUTENTICACIÓN CON OTP (One-Time Password)
+#=========================================================
+
+class SolicitudOTP(BaseModel):
+    telefono: str
+
+class VerificacionOTP(BaseModel):
+    telefono: str
+    codigo: str
+
 
 # ---------------------------------------------------------
 # ENDPOINTS
 # ---------------------------------------------------------
+
+# 1. ENDPOINT: Generar y Enviar Código
+@app.post("/auth/solicitar-otp")
+# @limiter.limit("3/minute") # Descomenta esto si mantienes slowapi configurado
+def solicitar_otp(solicitud: SolicitudOTP):
+    conn = get_db_connection()
+    if not conn: raise HTTPException(status_code=500, detail="Error de BD")
+    
+    try:
+        cursor = conn.cursor(dictionary=True)
+        
+        # Verificar si el cliente existe por su teléfono
+        cursor.execute("SELECT id_cliente FROM clientes WHERE telefono = %s", (solicitud.telefono,))
+        cliente = cursor.fetchone()
+        
+        if not cliente:
+            raise HTTPException(status_code=404, detail="Número no registrado. Por favor, regístrate primero.")
+            
+        # Generar código seguro de 6 dígitos
+        codigo_otp = ''.join(str(secrets.randbelow(10)) for _ in range(6))
+        fecha_expira = datetime.now() + timedelta(minutes=3) # Caducidad de 3 minutos
+        
+        # Insertar en la bóveda
+        sql_insert = """
+            INSERT INTO tokens_clientes (id_cliente, codigo_otp, fecha_expiracion, usado)
+            VALUES (%s, %s, %s, FALSE)
+        """
+        cursor.execute(sql_insert, (cliente['id_cliente'], codigo_otp, fecha_expira))
+        conn.commit()
+        
+        # Simulación de envío por WhatsApp/SMS
+        print(f"\n📲 SMS Simulado a {solicitud.telefono}: Tu código UMA es {codigo_otp}. Expira en 3 min.\n")
+        
+        return {"status": "success", "mensaje": "Código OTP enviado."}
+        
+    finally:
+        cursor.close(), conn.close()
+
+# 2. ENDPOINT: Validar Código y Dar Acceso
+@app.post("/auth/verificar-otp")
+def verificar_otp(datos: VerificacionOTP):
+    conn = get_db_connection()
+    if not conn: raise HTTPException(status_code=500, detail="Error de BD")
+    
+    try:
+        cursor = conn.cursor(dictionary=True)
+        
+        # Identificar al cliente
+        cursor.execute("SELECT id_cliente, nombre, telefono, email, direccion_default FROM clientes WHERE telefono = %s", (datos.telefono,))
+        cliente = cursor.fetchone()
+        
+        if not cliente:
+            raise HTTPException(status_code=404, detail="Cliente no encontrado.")
+            
+        # Buscar el token más reciente de este cliente
+        sql_token = """
+            SELECT id_token, fecha_expiracion, usado 
+            FROM tokens_clientes 
+            WHERE id_cliente = %s AND codigo_otp = %s
+            ORDER BY fecha_expiracion DESC LIMIT 1
+        """
+        cursor.execute(sql_token, (cliente['id_cliente'], datos.codigo))
+        token_db = cursor.fetchone()
+        
+        # Filtros de Seguridad idénticos al sistema médico
+        if not token_db:
+            raise HTTPException(status_code=401, detail="Código incorrecto.")
+        if token_db['usado']:
+            raise HTTPException(status_code=401, detail="Este código ya fue utilizado.")
+        if token_db['fecha_expiracion'] < datetime.now():
+            raise HTTPException(status_code=401, detail="El código ha expirado. Solicita uno nuevo.")
+            
+        # Quemar el token para que no se pueda reusar
+        cursor.execute("UPDATE tokens_clientes SET usado = TRUE WHERE id_token = %s", (token_db['id_token'],))
+        conn.commit()
+        
+        # Otorgar acceso devolviendo los datos del cliente para el localStorage
+        return {
+            "acceso": True,
+            "usuario": cliente,
+            "mensaje": f"Bienvenido/a, {cliente['nombre']}."
+        }
+        
+    finally:
+        cursor.close(), conn.close()
 
 class LoginAdmin(BaseModel):
     pin: str
@@ -163,7 +262,14 @@ def login_empleado(datos: LoginAdmin):
     if not conn: raise HTTPException(status_code=500, detail="Error de BD")
     try:
         cursor = conn.cursor(dictionary=True)
-        cursor.execute("SELECT id_empleado, nombre, rol FROM Empleados WHERE pin_acceso = %s", (datos.pin,))
+        
+        # Le ordenamos a MySQL que encripte el PIN entrante usando SHA2 antes de buscar
+        sql = """
+            SELECT id_empleado, nombre, rol 
+            FROM Empleados 
+            WHERE pin_acceso = SHA2(%s, 256)
+        """
+        cursor.execute(sql, (datos.pin,))
         empleado = cursor.fetchone()
         
         if empleado:

@@ -45,8 +45,18 @@
             border-radius: 8px;
             font-size: 16px;
             outline: none;
+            box-sizing: border-box; /* Previene desbordamientos */
         }
         input:focus { border-color: var(--azul-marino); }
+
+        /* Estilo especial para el input del código OTP */
+        .input-codigo {
+            text-align: center;
+            letter-spacing: 8px;
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--azul-marino);
+        }
 
         button {
             background-color: var(--rojo-carmesi);
@@ -58,9 +68,24 @@
             font-size: 16px;
             font-weight: bold;
             cursor: pointer;
-            transition: transform 0.2s;
+            transition: transform 0.2s, opacity 0.2s;
         }
-        button:hover { transform: translateY(-2px); }
+        button:hover:not(:disabled) { transform: translateY(-2px); }
+        button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .btn-texto {
+            background-color: transparent;
+            color: #7f8c8d;
+            font-weight: normal;
+            font-size: 14px;
+            margin-top: 15px;
+            padding: 5px;
+        }
+        .btn-texto:hover:not(:disabled) {
+            transform: none;
+            color: var(--azul-marino);
+            text-decoration: underline;
+        }
 
         .form-section { display: none; }
         .form-section.activa { display: block; }
@@ -76,14 +101,22 @@
             <div class="tab" onclick="cambiarTab('registro')">Crear Cuenta</div>
         </div>
 
-        <!-- FORMULARIO DE LOGIN -->
-        <form id="form-login" class="form-section activa" onsubmit="procesarLogin(event)">
+        <!-- PASO 1: SOLICITAR CÓDIGO -->
+        <form id="form-login-step1" class="form-section activa" onsubmit="solicitarCodigo(event)">
             <p style="color: #4a5568; font-size: 14px;">Ingresa con tu número de teléfono registrado.</p>
             <input type="tel" id="login_telefono" placeholder="Tu número de teléfono" required>
-            <button type="submit">Iniciar Sesión</button>
+            <button type="submit" id="btn-solicitar">Recibir código de acceso</button>
         </form>
 
-        <!-- FORMULARIO DE REGISTRO -->
+        <!-- PASO 2: VERIFICAR CÓDIGO -->
+        <form id="form-login-step2" class="form-section" onsubmit="verificarCodigo(event)">
+            <p style="color: #4a5568; font-size: 14px;">Hemos enviado un código seguro de 6 dígitos a tu teléfono.</p>
+            <input type="text" id="login_codigo" class="input-codigo" placeholder="------" maxlength="6" required autocomplete="off">
+            <button type="submit" id="btn-verificar">Verificar y Entrar</button>
+            <button type="button" class="btn-texto" onclick="volverPaso1()">¿Te equivocaste de número? Volver</button>
+        </form>
+
+        <!-- FORMULARIO DE REGISTRO (Se mantiene igual) -->
         <form id="form-registro" class="form-section" onsubmit="procesarRegistro(event)">
             <input type="text" id="reg_nombre" placeholder="Nombre completo" required>
             <input type="tel" id="reg_telefono" placeholder="Número de teléfono" required>
@@ -93,50 +126,104 @@
     </div>
 
     <script>
-        const API_URL = "http://192.168.1.100:8000";
+        const API_URL = "http://192.168.100.36:8000";
+        let telefonoActual = ""; // Variable para guardar el teléfono entre el paso 1 y el paso 2
 
         // Redirigir si ya está logueado
         if (localStorage.getItem('uma_sesion')) {
-            window.location.href = 'recepcion_reservaciones.html';
+            window.location.replace('recepcion_reservaciones.html');
         }
 
+        // Gestión de Pestañas
         function cambiarTab(tab) {
             document.querySelectorAll('.tab').forEach(t => t.classList.remove('activa'));
             document.querySelectorAll('.form-section').forEach(f => f.classList.remove('activa'));
             
             if (tab === 'login') {
                 document.querySelectorAll('.tab')[0].classList.add('activa');
-                document.getElementById('form-login').classList.add('activa');
+                // Al volver a la pestaña de login, siempre mostramos el Paso 1
+                document.getElementById('form-login-step1').classList.add('activa');
+                document.getElementById('login_codigo').value = "";
             } else {
                 document.querySelectorAll('.tab')[1].classList.add('activa');
                 document.getElementById('form-registro').classList.add('activa');
             }
         }
 
-        async function procesarLogin(e) {
+        // --- LÓGICA OTP: PASO 1 ---
+        async function solicitarCodigo(e) {
             e.preventDefault();
-            const telefono = document.getElementById('login_telefono').value;
+            telefonoActual = document.getElementById('login_telefono').value;
+            const btn = document.getElementById('btn-solicitar');
+            
+            btn.innerText = "Enviando...";
+            btn.disabled = true;
             
             try {
-                const res = await fetch(`${API_URL}/auth/login`, {
+                const res = await fetch(`${API_URL}/auth/solicitar-otp`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ telefono: telefono })
+                    body: JSON.stringify({ telefono: telefonoActual })
                 });
 
                 if (res.ok) {
-                    const data = await res.json();
-                    localStorage.setItem('uma_sesion', JSON.stringify(data.usuario));
-                    window.location.href = 'recepcion_reservaciones.html';
+                    // Ocultar paso 1 y mostrar paso 2
+                    document.getElementById('form-login-step1').classList.remove('activa');
+                    document.getElementById('form-login-step2').classList.add('activa');
+                    document.getElementById('login_codigo').focus(); // Auto-foco en el código
                 } else {
                     const err = await res.json();
                     alert(err.detail);
                 }
             } catch (error) {
                 alert("Error de conexión al servidor.");
+            } finally {
+                btn.innerText = "Recibir código de acceso";
+                btn.disabled = false;
             }
         }
 
+        // --- LÓGICA OTP: PASO 2 ---
+        async function verificarCodigo(e) {
+            e.preventDefault();
+            const codigo = document.getElementById('login_codigo').value;
+            const btn = document.getElementById('btn-verificar');
+            
+            btn.innerText = "Verificando...";
+            btn.disabled = true;
+            
+            try {
+                const res = await fetch(`${API_URL}/auth/verificar-otp`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ telefono: telefonoActual, codigo: codigo })
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    localStorage.setItem('uma_sesion', JSON.stringify(data.usuario));
+                    window.location.replace('recepcion_reservaciones.html');
+                } else {
+                    const err = await res.json();
+                    alert(err.detail);
+                    document.getElementById('login_codigo').value = ""; // Limpiar el input si falla
+                }
+            } catch (error) {
+                alert("Error de conexión al servidor.");
+            } finally {
+                btn.innerText = "Verificar y Entrar";
+                btn.disabled = false;
+            }
+        }
+
+        // Volver al paso 1
+        function volverPaso1() {
+            document.getElementById('form-login-step2').classList.remove('activa');
+            document.getElementById('form-login-step1').classList.add('activa');
+            document.getElementById('login_codigo').value = "";
+        }
+
+        // --- LÓGICA DE REGISTRO ORIGINAL ---
         async function procesarRegistro(e) {
             e.preventDefault();
             const payload = {
@@ -155,7 +242,7 @@
                 if (res.ok) {
                     const data = await res.json();
                     localStorage.setItem('uma_sesion', JSON.stringify(data.usuario));
-                    window.location.href = 'recepcion_reservaciones.html';
+                    window.location.replace('recepcion_reservaciones.html');
                 } else {
                     const err = await res.json();
                     alert(err.detail);

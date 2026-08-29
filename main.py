@@ -1,13 +1,17 @@
 from typing import List, Optional  # noqa: UP035
-
 import mysql.connector
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, File, UploadFile, Form
+from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from mysql.connector import Error
 from pydantic import BaseModel
 import secrets
 from datetime import datetime, timedelta
 from pydantic import BaseModel
+import os
+import time
+import shutil
+
 
 app = FastAPI(title="Sistema de Restaurante UMA")
 
@@ -19,6 +23,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Crea la carpeta automáticamente si no existe en el servidor
+os.makedirs("static/productos", exist_ok=True)
+# Le decimos a FastAPI que exponga esta carpeta al internet local para cargar las fotos
+app.mount("/static", StaticFiles(directory="static"), name="static")
 # ---------------------------------------------------------
 # CONEXIÓN A LA BASE DE DATOS
 # ---------------------------------------------------------
@@ -109,6 +117,7 @@ class ProductoResponse(BaseModel):
     id_producto: int
     nombre: str
     precio: float
+    imagen_url: Optional[str] = None
 
 class ClienteResponse(BaseModel):
     id_cliente: int
@@ -621,15 +630,67 @@ def cobrar_y_liberar_mesa(id_mesa: int):
         cursor.close()
         conn.close()
 
+# La caja registradora AHORA SOLO debe ver los productos ACTIVOS
 @app.get("/menu", response_model=list[ProductoResponse])
 def obtener_menu():
-    """Devuelve los productos disponibles para mostrarlos en la caja."""
     conn = get_db_connection()
-    if not conn: raise HTTPException(status_code=500, detail="Error de BD")
     try:
         cursor = conn.cursor(dictionary=True)
-        cursor.execute("SELECT id_producto, nombre, precio FROM Menu_Productos")
+        # Solo traemos los que tienen 'activo = TRUE'
+        cursor.execute("SELECT id_producto, nombre, precio, imagen_url FROM Menu_Productos WHERE activo = TRUE")
         return cursor.fetchall()
+    finally:
+        cursor.close(), conn.close()
+
+@app.get("/menu/admin")
+def obtener_menu_admin():
+    """Trae TODO el menú (activos e inactivos) para el panel de gestión."""
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("SELECT id_producto, nombre, precio, activo, imagen_url FROM Menu_Productos")
+        return cursor.fetchall()
+    finally:
+        cursor.close(), conn.close()
+
+@app.put("/menu/admin/{id_producto}/toggle")
+def alternar_estado_producto(id_producto: int):
+    """Apaga o enciende un producto (Soft Delete)."""
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor()
+        # Invierte el booleano: Si era TRUE pasa a FALSE, y viceversa
+        cursor.execute("UPDATE Menu_Productos SET activo = NOT activo WHERE id_producto = %s", (id_producto,))
+        conn.commit()
+        return {"mensaje": "Estado actualizado"}
+    finally:
+        cursor.close(), conn.close()
+
+@app.post("/menu/admin/crear")
+async def crear_producto_nuevo(
+    nombre: str = Form(...), 
+    precio: float = Form(...), 
+    imagen: UploadFile = File(...)
+):
+    """Recibe los datos de texto y el archivo físico de la imagen simultáneamente."""
+    # Generamos un nombre único para la imagen usando el tiempo exacto para evitar reemplazos
+    extension = imagen.filename.split('.')[-1]
+    nombre_archivo = f"{int(time.time())}.{extension}"
+    ruta_guardado = f"static/productos/{nombre_archivo}"
+    ruta_bd = f"/{ruta_guardado}" # Ruta relativa para el frontend
+
+    # Guardamos el archivo físico en la carpeta del servidor Python
+    with open(ruta_guardado, "wb") as buffer:
+        shutil.copyfileobj(imagen.file, buffer)
+
+    # Registramos la información en la base de datos
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor()
+        sql = "INSERT INTO Menu_Productos (nombre, precio, imagen_url, activo) VALUES (%s, %s, %s, TRUE)"
+        cursor.execute(sql, (nombre, precio, ruta_bd))
+        conn.commit()
+        return {"mensaje": "Producto creado con imagen exitosamente", "imagen_url": ruta_bd}
     finally:
         cursor.close(), conn.close()
 

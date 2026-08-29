@@ -136,6 +136,33 @@
     <div class="panel panel-izquierdo">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 2px solid var(--rojo-carmesi); padding-bottom: 10px;">
             <h2 style="border-bottom: none; margin: 0; padding: 0;">Ingresar Nuevo Pedido</h2>
+
+            <!-- Botón que solo se verá si eres Administrador -->
+        <button type="button" id="btn-admin-menu" onclick="abrirModalAdmin()" style="display: none; background: var(--azul-marino); color: white; padding: 8px 15px; border-radius: 6px; font-weight: bold; cursor: pointer; border: none;">⚙ Gestión de Menú</button>
+
+        <!-- Ventana Modal de Administración (Oculta por defecto) -->
+        <div id="modal-admin" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 100; justify-content: center; align-items: center;">
+            <div style="background: white; padding: 30px; border-radius: 12px; width: 500px; max-height: 80vh; overflow-y: auto;">
+                <h3 style="margin-top: 0; color: var(--azul-marino);">Panel Gerencial: Menú</h3>
+                
+                <!-- Formulario multipart para imágenes -->
+                <form id="form-nuevo-producto" onsubmit="guardarNuevoProducto(event)" style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                    <h4 style="margin: 0 0 10px 0;">Crear Nuevo Producto</h4>
+                    <input type="text" id="nuevo_nombre" placeholder="Nombre (Ej: Hamburguesa UMA)" required style="width: 100%; margin-bottom: 10px; box-sizing: border-box;">
+                    <input type="number" step="0.01" id="nuevo_precio" placeholder="Precio (Ej: 5.50)" required style="width: 100%; margin-bottom: 10px; box-sizing: border-box;">
+                    <input type="file" id="nueva_imagen" accept="image/*" required style="margin-bottom: 15px;">
+                    <button type="submit" style="background: #27ae60; color: white; padding: 10px; border: none; border-radius: 6px; width: 100%; cursor: pointer;">Subir Producto</button>
+                </form>
+
+                <h4>Catálogo Actual (Soft Delete)</h4>
+                <div id="lista-admin-productos" style="display: flex; flex-direction: column; gap: 10px;">
+                    <!-- Se llenará con JavaScript -->
+                </div>
+
+                <button onclick="cerrarModalAdmin()" style="margin-top: 20px; background: #e2e8f0; color: #4a5568; padding: 10px; border: none; border-radius: 6px; width: 100%; cursor: pointer;">Cerrar Panel</button>
+            </div>
+        </div>
+
             <button type="button" onclick="cerrarSesionAdmin()" style="width: auto; margin-top: 0; padding: 8px 15px; background: transparent; border: 1px solid var(--rojo-carmesi); color: var(--rojo-carmesi); border-radius: 6px; font-size: 14px; cursor: pointer; transition: all 0.2s;">Cerrar Sesión</button>
         </div>
         <form id="form-pedido" onsubmit="enviarPedido(event)">
@@ -235,7 +262,7 @@
                     // Nota: Usamos una imagen de placeholder, puedes cambiar el src por tus imágenes reales luego
                     divMenu.innerHTML += `
                         <div class="tarjeta-producto" data-nombre="${prod.nombre.toLowerCase()}">
-                            <img src="https://via.placeholder.com/150x90/e0e0e0/4a5568?text=${prod.nombre}" alt="${prod.nombre}">
+                            <img src="${IP_SERVER}${prod.imagen_url}" alt="${prod.nombre}">
                             <h4>${prod.nombre}</h4>
                             <p>$${prod.precio.toFixed(2)}</p>
                             <div class="controles-cantidad">
@@ -463,6 +490,87 @@
             localStorage.removeItem('uma_admin_sesion');
             // Usamos 'replace' para destruir el historial y bloquear el botón "Atrás"
             window.location.replace('admin_login.html'); 
+        }
+
+        // 1. Filtrado de Roles (RBAC)
+        document.addEventListener('DOMContentLoaded', () => {
+            const adminSesion = JSON.parse(localStorage.getItem('uma_admin_sesion'));
+            if (adminSesion && adminSesion.rol === 'Administrador') {
+                document.getElementById('btn-admin-menu').style.display = 'block';
+            }
+        });
+
+        // 2. Controladores del Modal
+        function abrirModalAdmin() {
+            document.getElementById('modal-admin').style.display = 'flex';
+            cargarCatalogoAdmin();
+        }
+
+        function cerrarModalAdmin() {
+            document.getElementById('modal-admin').style.display = 'none';
+            cargarDatosIniciales(); // Recargar la caja para ver los cambios
+        }
+
+        // 3. Cargar el catálogo completo para apagar/encender
+        async function cargarCatalogoAdmin() {
+            const res = await fetch(`${IP_SERVER}/menu/admin`);
+            const productos = await res.json();
+            const contenedor = document.getElementById('lista-admin-productos');
+            contenedor.innerHTML = '';
+
+            productos.forEach(p => {
+                const colorFondo = p.activo ? '#e8f8f5' : '#fdedec';
+                const textoBoton = p.activo ? 'Desactivar' : 'Activar';
+                const colorBoton = p.activo ? 'var(--rojo-carmesi)' : '#27ae60';
+
+                contenedor.innerHTML += `
+                    <div style="display: flex; justify-content: space-between; align-items: center; background: ${colorFondo}; padding: 10px; border-radius: 6px; border: 1px solid #bdc3c7;">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <img src="${IP_SERVER}${p.imagen_url}" style="width: 40px; height: 40px; border-radius: 4px; object-fit: cover;">
+                            <span><strong>${p.nombre}</strong> ($${p.precio})</span>
+                        </div>
+                        <button onclick="alternarEstadoProducto(${p.id_producto})" style="background: ${colorBoton}; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer;">${textoBoton}</button>
+                    </div>
+                `;
+            });
+        }
+
+        // 4. Función de Borrado Lógico (Soft Delete)
+        async function alternarEstadoProducto(id) {
+            await fetch(`${IP_SERVER}/menu/admin/${id}/toggle`, { method: 'PUT' });
+            cargarCatalogoAdmin(); // Refrescar la lista del modal
+        }
+
+        // 5. Subida de Archivos con FormData
+        async function guardarNuevoProducto(event) {
+            event.preventDefault();
+            
+            // FormData permite empaquetar archivos físicos junto con variables de texto
+            const formData = new FormData();
+            formData.append("nombre", document.getElementById('nuevo_nombre').value);
+            formData.append("precio", document.getElementById('nuevo_precio').value);
+            formData.append("imagen", document.getElementById('nueva_imagen').files[0]);
+
+            const btn = event.target.querySelector('button[type="submit"]');
+            btn.innerText = "Subiendo archivo...";
+            
+            try {
+                const res = await fetch(`${IP_SERVER}/menu/admin/crear`, {
+                    method: 'POST',
+                    body: formData // No se usa JSON.stringify para archivos
+                });
+
+                if (res.ok) {
+                    document.getElementById('form-nuevo-producto').reset();
+                    cargarCatalogoAdmin();
+                } else {
+                    alert("Error al subir el producto.");
+                }
+            } catch (error) {
+                console.error(error);
+            } finally {
+                btn.innerText = "Subir Producto";
+            }
         }
 
     </script>

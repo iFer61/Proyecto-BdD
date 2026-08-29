@@ -726,6 +726,7 @@ def buscar_cliente_por_telefono(telefono: str):
         conn.close()
 
 
-#uvicorn main:app --host 0.0.0.0 --port 8000 --reload 
+# uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+# py -m  uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 # para activar el servidor de desarrollo
 # http://localhost:8000/docs para revisar el funcionamiento de FastAPI y probar los endpoints

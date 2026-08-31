@@ -7,10 +7,24 @@
     <style>
         :root {
             --azul-marino: #0b3d70;
-            --rojo-carmesi: #E51636;
-            --blanco-humo: #FAFAFA;
-            --blanco-puro: #FFFFFF;
-            --texto-gris: #4a5568;
+            --azul-marino-oscuro: #062a4d;
+            --rojo-carmesi: #e51636;
+            --rojo-oscuro: #b70f2d;
+            --blanco-humo: #f5f7fb;
+            --blanco-puro: #ffffff;
+            --gris-texto: #576579;
+            --gris-oscuro: #2a3747;
+            --naranja-suave: #ffb067;
+            --dorado: #f7c873;
+            --sombra: 0 20px 40px rgba(11, 61, 112, 0.12);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
         }
 
         body {
@@ -19,253 +33,871 @@
             margin: 0;
             padding: 0;
             color: var(--azul-marino);
+            line-height: 1.6;
         }
 
-        /* --- NAVEGACIÓN --- */
+        a {
+            text-decoration: none;
+        }
+
+        img {
+            max-width: 100%;
+            display: block;
+        }
+
         nav {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 15px 8%;
-            background-color: var(--blanco-puro);
-            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-            position: relative;
-            z-index: 10; /* Asegura que el nav siempre esté por encima del carrusel */
+            padding: 18px 8%;
+            background-color: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(12px);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+            position: sticky;
+            top: 0;
+            z-index: 30;
         }
 
-        /* Nuevo contenedor flexible para juntar la mascota y el texto */
         .logo-container {
             display: flex;
             align-items: center;
-            gap: 15px; 
+            gap: 14px;
         }
 
         .logo-img {
-            height: 55px; /* Ajusta este valor si tu mascota es muy grande o pequeña */
+            height: 52px;
             width: auto;
             object-fit: contain;
         }
 
         .logo-texto {
-            font-size: 26px;
+            font-size: 1.7rem;
             font-weight: 900;
             color: var(--rojo-carmesi);
             letter-spacing: -0.5px;
         }
 
-        .btn-primario {
-            background-color: var(--rojo-carmesi);
-            color: white;
-            padding: 12px 28px;
-            border: none;
-            border-radius: 50px;
-            font-size: 16px;
-            font-weight: bold;
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            font-weight: 600;
+            color: var(--azul-marino);
+        }
+
+        .nav-links a {
+            color: var(--azul-marino);
+            opacity: 0.8;
+            transition: opacity 0.2s ease;
+        }
+
+        .nav-links a:hover {
+            opacity: 1;
+        }
+
+        .btn-primario,
+        .btn-secundario {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 14px 28px;
+            border-radius: 999px;
+            font-size: 1rem;
+            font-weight: 700;
+            transition: all 0.25s ease;
             cursor: pointer;
-            transition: transform 0.2s, box-shadow 0.2s;
-            text-decoration: none;
+            border: 2px solid transparent;
+        }
+
+        .btn-primario {
+            background: linear-gradient(135deg, var(--rojo-carmesi), var(--rojo-oscuro));
+            color: white;
+            box-shadow: 0 12px 24px rgba(229, 22, 54, 0.22);
         }
 
         .btn-primario:hover {
             transform: translateY(-2px);
-            box-shadow: 0 6px 15px rgba(229, 22, 54, 0.3);
+            box-shadow: 0 16px 28px rgba(229, 22, 54, 0.28);
         }
 
-        /* --- HERO SECTION CON CARRUSEL --- */
+        .btn-secundario {
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+        .btn-secundario:hover {
+            background: rgba(255, 255, 255, 0.24);
+        }
+
         .hero {
             position: relative;
             display: flex;
             align-items: center;
-            padding: 80px 8%;
-            min-height: 65vh;
-            overflow: hidden; /* Corta las imágenes que se salen de la pantalla */
+            min-height: 74vh;
+            padding: 80px 8% 60px;
+            overflow: hidden;
         }
 
-        /* Capa 0: El Carrusel Animado */
         .carousel-container {
             position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
+            inset: 0;
             z-index: 0;
         }
 
         .carousel-slide {
             display: flex;
-            width: 300%; /* Porque tenemos 3 imágenes de ejemplo (100% x 3) */
+            width: 300%;
             height: 100%;
-            animation: deslizarCarrusel 15s infinite; /* Transición automática */
+            animation: deslizarCarrusel 18s infinite ease-in-out;
         }
 
         .carousel-slide img {
-            width: 33.333%; 
+            width: 33.333%;
             height: 100%;
-            object-fit: cover; /* Asegura que las imágenes no se deformen */
+            object-fit: cover;
+            filter: saturate(1.05) contrast(1.02);
         }
 
         @keyframes deslizarCarrusel {
-            0%, 25% { transform: translateX(0); } /* Imagen 1 */
-            33%, 58% { transform: translateX(-33.333%); } /* Imagen 2 */
-            66%, 91% { transform: translateX(-66.666%); } /* Imagen 3 */
-            100% { transform: translateX(0); } /* Vuelve a la 1 */
+            0%, 20% { transform: translateX(0); }
+            33%, 53% { transform: translateX(-33.333%); }
+            66%, 86% { transform: translateX(-66.666%); }
+            100% { transform: translateX(0); }
         }
 
-        /* Capa 1: La Máscara de Gradiente */
         .hero-overlay {
             position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
+            inset: 0;
             z-index: 1;
-            /* Se funde del Blanco Humo sólido al transparente */
-            background: linear-gradient(to right, rgba(250, 250, 250, 1) 35%, rgba(250, 250, 250, 0.85) 50%, rgba(250, 250, 250, 0) 100%);
+            background: linear-gradient(90deg, rgba(245, 247, 251, 1) 9%, rgba(245, 247, 251, 0.92) 34%, rgba(245, 247, 251, 0.72) 52%, rgba(245, 247, 251, 0.18) 100%);
         }
 
-        /* Capa 2: El Texto y Botones */
         .hero-texto {
             position: relative;
             z-index: 2;
-            width: 50%; /* Limita el texto a la mitad izquierda de la pantalla */
-            padding-right: 40px;
+            width: min(560px, 100%);
+            padding-right: 30px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.75);
+            border: 1px solid rgba(11, 61, 112, 0.08);
+            color: var(--azul-marino);
+            font-size: 0.78rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+        }
+
+        .badge::before {
+            content: "★";
+            color: var(--rojo-carmesi);
+            font-size: 0.9rem;
         }
 
         .hero-texto h1 {
-            font-size: 56px;
+            font-size: clamp(2.8rem, 4.2vw, 5rem);
+            line-height: 1.05;
+            margin: 0 0 18px;
+            color: var(--azul-marino-oscuro);
             font-weight: 900;
-            line-height: 1.1;
-            margin-bottom: 20px;
-            color: var(--azul-marino);
+            letter-spacing: -0.06em;
         }
 
         .hero-texto p {
-            font-size: 18px;
-            color: var(--texto-gris);
-            margin-bottom: 40px;
-            line-height: 1.6;
-            max-width: 500px;
+            margin: 0 0 30px;
+            font-size: 1.12rem;
+            color: var(--gris-texto);
+            line-height: 1.7;
+            max-width: 520px;
         }
 
-        /* --- SERVICIOS --- */
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        .hero-stats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 28px;
+            padding-top: 10px;
+        }
+
+        .stat {
+            min-width: 120px;
+        }
+
+        .stat strong {
+            display: block;
+            font-size: 1.6rem;
+            color: var(--azul-marino-oscuro);
+            line-height: 1;
+        }
+
+        .stat span {
+            font-size: 0.9rem;
+            color: var(--gris-texto);
+        }
+
         .servicios {
-            padding: 80px 8%;
+            padding: 90px 8% 70px;
             text-align: center;
-            position: relative;
-            z-index: 2;
-            background-color: var(--blanco-humo);
+            background: var(--blanco-humo);
         }
 
-        .servicios h2 {
-            font-size: 36px;
-            margin-bottom: 50px;
+        .section-tag {
+            display: inline-block;
+            margin-bottom: 12px;
+            color: var(--rojo-carmesi);
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            font-size: 0.72rem;
+        }
+
+        .servicios h2,
+        .feature-content h2,
+        .cta-final h2 {
+            margin: 0 0 18px;
+            font-size: clamp(2rem, 3vw, 3rem);
+            color: var(--azul-marino-oscuro);
+            letter-spacing: -0.04em;
+        }
+
+        .section-subtitle {
+            max-width: 680px;
+            margin: 0 auto 44px;
+            color: var(--gris-texto);
+            font-size: 1.05rem;
         }
 
         .grid-servicios {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 30px;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 28px;
         }
 
         .card-servicio {
-            background-color: var(--blanco-puro);
-            padding: 40px 30px;
-            border-radius: 20px;
-            box-shadow: 0 10px 30px rgba(11, 61, 112, 0.08);
-            transition: transform 0.3s ease;
+            background: linear-gradient(180deg, #ffffff 0%, #fafcff 100%);
+            padding: 36px 26px 30px;
+            border-radius: 22px;
+            box-shadow: 0 14px 30px rgba(11, 61, 112, 0.08);
+            border: 1px solid rgba(11, 61, 112, 0.04);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
         }
 
         .card-servicio:hover {
-            transform: translateY(-10px);
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(11, 61, 112, 0.12);
         }
 
         .icono-circulo {
-            width: 70px;
-            height: 70px;
-            background-color: rgba(11, 61, 112, 0.05);
-            border-radius: 50%;
+            width: 78px;
+            height: 78px;
             display: flex;
             align-items: center;
             justify-content: center;
-            margin: 0 auto 20px auto;
-            font-size: 30px;
+            margin: 0 auto 20px;
+            border-radius: 22px;
+            background: linear-gradient(135deg, rgba(11, 61, 112, 0.08), rgba(229, 22, 54, 0.08));
+            font-size: 2.1rem;
         }
 
-        /* --- CTA FINAL --- */
+        .card-servicio h3 {
+            margin: 0 0 10px;
+            font-size: 1.45rem;
+            color: var(--azul-marino-oscuro);
+        }
+
+        .card-servicio p {
+            margin: 0;
+            color: var(--gris-texto);
+            font-size: 1rem;
+        }
+
+        .feature {
+            padding: 0 8% 90px;
+            background: var(--blanco-humo);
+        }
+
+        .feature-wrap {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 34px;
+            align-items: center;
+            background: var(--blanco-puro);
+            border-radius: 30px;
+            overflow: hidden;
+            box-shadow: var(--sombra);
+        }
+
+        .feature-image {
+            min-height: 450px;
+            background-image: url('https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?q=80&w=1200');
+            background-size: cover;
+            background-position: center;
+        }
+
+        .feature-content {
+            padding: 46px 40px;
+        }
+
+        .feature-list {
+            list-style: none;
+            padding: 0;
+            margin: 28px 0 0;
+            display: grid;
+            gap: 18px;
+        }
+
+        .feature-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            color: var(--gris-oscuro);
+            font-size: 1rem;
+        }
+
+        .feature-list li::before {
+            content: "✓";
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: rgba(229, 22, 54, 0.1);
+            color: var(--rojo-carmesi);
+            font-weight: 900;
+            flex-shrink: 0;
+        }
+
+        .menu-destacado,
+        .galeria,
+        .reseñas,
+        .contacto {
+            padding: 90px 8% 0;
+            background: var(--blanco-humo);
+        }
+
+        .menu-destacado h2,
+        .galeria h2,
+        .reseñas h2,
+        .contacto h2 {
+            margin: 0 0 18px;
+            text-align: center;
+            font-size: clamp(2rem, 3vw, 3rem);
+            color: var(--azul-marino-oscuro);
+            letter-spacing: -0.04em;
+        }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 26px;
+            margin-top: 36px;
+        }
+
+        .menu-card {
+            background: var(--blanco-puro);
+            border-radius: 22px;
+            overflow: hidden;
+            box-shadow: 0 14px 30px rgba(11, 61, 112, 0.08);
+            transition: transform 0.25s ease;
+        }
+
+        .menu-card:hover {
+            transform: translateY(-6px);
+        }
+
+        .menu-card img {
+            width: 100%;
+            height: 220px;
+            object-fit: cover;
+        }
+
+        .menu-card-content {
+            padding: 20px 20px 24px;
+        }
+
+        .menu-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .menu-header h3 {
+            margin: 0;
+            font-size: 1.3rem;
+            color: var(--azul-marino-oscuro);
+        }
+
+        .precio {
+            font-weight: 800;
+            color: var(--rojo-carmesi);
+        }
+
+        .menu-card p {
+            margin: 0;
+            color: var(--gris-texto);
+        }
+
+        .galeria-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-top: 36px;
+        }
+
+        .galeria-grid img {
+            width: 100%;
+            height: 260px;
+            object-fit: cover;
+            border-radius: 18px;
+            box-shadow: 0 12px 26px rgba(11, 61, 112, 0.08);
+        }
+
+        .reseñas-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 26px;
+            margin-top: 36px;
+        }
+
+        .review-card {
+            background: linear-gradient(180deg, #ffffff 0%, #fafcff 100%);
+            padding: 28px 22px;
+            border-radius: 22px;
+            box-shadow: 0 14px 30px rgba(11, 61, 112, 0.07);
+        }
+
+        .estrellas {
+            color: #f7b731;
+            font-size: 1.1rem;
+            letter-spacing: 0.1em;
+            margin-bottom: 16px;
+        }
+
+        .review-card p {
+            margin: 0 0 18px;
+            color: var(--gris-texto);
+        }
+
+        .review-persona {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            color: var(--azul-marino-oscuro);
+        }
+
+        .avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, rgba(11, 61, 112, 0.12), rgba(229, 22, 54, 0.12));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+
+        .contacto-wrap {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 28px;
+            margin-top: 36px;
+            padding-bottom: 90px;
+        }
+
+        .contact-info,
+        .contact-card {
+            background: var(--blanco-puro);
+            border-radius: 24px;
+            box-shadow: 0 14px 30px rgba(11, 61, 112, 0.08);
+            padding: 30px;
+        }
+
+        .info-list {
+            display: grid;
+            gap: 18px;
+            margin-top: 26px;
+        }
+
+        .info-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            color: var(--gris-texto);
+        }
+
+        .info-item strong {
+            display: block;
+            color: var(--azul-marino-oscuro);
+            margin-bottom: 2px;
+        }
+
+        .icon-box {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: rgba(229, 22, 54, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 1.1rem;
+        }
+
+        .contact-card {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--azul-marino) 0%, var(--azul-marino-oscuro) 100%);
+            color: white;
+        }
+
+        .contact-card h3 {
+            margin-top: 0;
+            margin-bottom: 14px;
+            font-size: 1.8rem;
+        }
+
+        .contact-card p {
+            margin: 0 0 18px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .contact-card .btn-primario {
+            width: fit-content;
+            background: white;
+            color: var(--azul-marino);
+            box-shadow: none;
+        }
+
         .cta-final {
-            background-color: var(--azul-marino);
+            background: linear-gradient(135deg, var(--azul-marino) 0%, var(--azul-marino-oscuro) 100%);
             color: white;
             text-align: center;
-            padding: 80px 20px;
-            position: relative;
-            z-index: 2;
-        }
-        
-        .cta-final h2 {
-            font-size: 40px;
-            margin-bottom: 30px;
+            padding: 82px 20px;
         }
 
+        .cta-final h2 {
+            color: white;
+            margin-bottom: 26px;
+        }
+
+        .cta-final p {
+            max-width: 620px;
+            margin: 0 auto 28px;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 1.08rem;
+        }
+
+        @media (max-width: 820px) {
+            nav {
+                flex-wrap: wrap;
+                gap: 16px;
+                justify-content: center;
+            }
+
+            .nav-links {
+                width: 100%;
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+
+            .hero {
+                min-height: unset;
+                padding-top: 60px;
+            }
+
+            .hero-texto {
+                width: 100%;
+                padding-right: 0;
+            }
+
+            .feature-wrap {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 560px) {
+            .hero-actions {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .btn-primario,
+            .btn-secundario {
+                width: 100%;
+            }
+
+            .hero-stats {
+                justify-content: space-between;
+                gap: 16px;
+            }
+        }
     </style>
 </head>
 <body>
 
     <nav>
         <div class="logo-container">
-            <!-- AQUÍ VA TU MASCOTA -->
             <img src="mascota.png" alt="Mascota UMA" class="logo-img">
             <div class="logo-texto">UMA Restaurante</div>
         </div>
-        <a href="#" class="btn-primario">Reservar Mesa</a>
+
+        <div class="nav-links">
+            <a href="#inicio">Inicio</a>
+            <a href="#servicios">Servicios</a>
+            <a href="#nosotros">Nosotros</a>
+            <a href="#contacto">Contacto</a>
+        </div>
+
+        <a href="recepcion_reservaciones.html" class="btn-primario">Reservar Mesa</a>
     </nav>
 
-    <section class="hero">
-        
-        <!-- Capa 0: El carrusel de fondo -->
+    <section class="hero" id="inicio">
         <div class="carousel-container">
             <div class="carousel-slide">
-                <!-- He colocado imágenes de comida temporales de Unsplash. Puedes reemplazarlas con tus fotos reales -->
                 <img src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?q=80&w=2070" alt="Platillo 1">
                 <img src="https://images.unsplash.com/photo-1555939594-58d7cb561ad1?q=80&w=2000" alt="Platillo 2">
                 <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=2000" alt="Platillo 3">
             </div>
         </div>
 
-        <!-- Capa 1: La difuminación mágica -->
         <div class="hero-overlay"></div>
 
-        <!-- Capa 2: El texto protegido por la difuminación -->
         <div class="hero-texto">
-            <h1>Velocidad y sabor en cada pedido.</h1>
-            <p>Descubre una experiencia culinaria única donde la tradición se une con la innovación. Gestiona tus pedidos y reservas en tiempo real.</p>
-            <a href="#" class="btn-primario">Ver el Menú</a>
+            <div class="badge">Reserva online</div>
+            <h1>Velocidad y sabor en cada experiencia.</h1>
+            <p>Descubre una experiencia culinaria única donde la tradición se combina con la innovación para que cada visita se sienta especial, rápida y deliciosa.</p>
+
+            <div class="hero-actions">
+                <a href="menu.html" class="btn-primario">Ver Menú</a>
+                <a href="#" class="btn-secundario">Reservar Ahora</a>
+            </div>
+
+            <div class="hero-stats">
+                <div class="stat">
+                    <strong>2.4k+</strong>
+                    <span>Clientes felices</span>
+                </div>
+                <div class="stat">
+                    <strong>4.9/5</strong>
+                    <span>Valoración</span>
+                </div>
+                <div class="stat">
+                    <strong>30 min</strong>
+                    <span>Entrega rápida</span>
+                </div>
+            </div>
         </div>
     </section>
 
-    <section class="servicios">
-        <h2>Nuestros Servicios</h2>
+    <section class="servicios" id="servicios">
+        <span class="section-tag">Nuestros servicios</span>
+        <h2>Todo lo que necesitas para una mejor experiencia</h2>
+        <p class="section-subtitle">Desde reservar tu mesa hasta disfrutarte en casa, diseñamos cada detalle para que tu visita sea más cómoda, rápida y memorable.</p>
+
         <div class="grid-servicios">
             <div class="card-servicio">
                 <div class="icono-circulo">🪑</div>
                 <h3>Gestión de Mesas</h3>
-                <p>Reserva tu lugar ideal de forma rápida y sencilla directamente desde tu móvil.</p>
+                <p>Reserva tu lugar ideal de forma rápida y sencilla sin filas ni complicaciones.</p>
             </div>
             <div class="card-servicio">
                 <div class="icono-circulo">🥡</div>
                 <h3>Pedidos para Llevar</h3>
-                <p>Pide con antelación y recoge tu comida recién hecha sin esperas.</p>
+                <p>Pide con antelación y recoge tu comida recién preparada en el momento perfecto.</p>
             </div>
             <div class="card-servicio">
                 <div class="icono-circulo">🛵</div>
                 <h3>Entregas a Domicilio</h3>
-                <p>Disfruta de nuestros platillos en la comodidad de tu hogar, rápido y caliente.</p>
+                <p>Disfruta de nuestros platillos en la comodidad de tu hogar, calentitos y listos.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="feature" id="nosotros">
+        <div class="feature-wrap">
+            <div class="feature-image"></div>
+            <div class="feature-content">
+                <span class="section-tag">¿Por qué UMA?</span>
+                <h2>La experiencia gastronómica que combina calidad, rapidez y atención.</h2>
+                <ul class="feature-list">
+                    <li>Ingredientes frescos y preparación con estilo auténtico.</li>
+                    <li>Atención ágil para que disfrutes sin esperas innecesarias.</li>
+                    <li>Ambiente cálido pensado para reuniones, cenas y momentos especiales.</li>
+                    <li>Reservas y pedidos desde una sola plataforma sencilla y moderna.</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <section class="menu-destacado">
+        <span class="section-tag">Especialidades</span>
+        <h2>Lo más pedido esta semana</h2>
+
+        <div class="menu-grid">
+            <article class="menu-card">
+                <img src="static/productos/steak.png" alt="Air Groove Steak">
+                <div class="menu-card-content">
+                    <div class="menu-header">
+                        <h3>Air Groove Steak</h3>
+                        <span class="precio">$28</span>
+                    </div>
+                    <p>Filete premium con salsa cremosa, vegetales al punto y textura jugosa.</p>
+                </div>
+            </article>
+
+            <article class="menu-card">
+                <img src="static/productos/papipollo.png" alt="Haru Urara Papipollo">
+                <div class="menu-card-content">
+                    <div class="menu-header">
+                        <h3>Haru Urara Papipollo</h3>
+                        <span class="precio">$12</span>
+                    </div>
+                    <p>Pollo dorado y jugoso, ideal para una opción sencilla y deliciosa para niños.</p>
+                </div>
+            </article>
+
+            <article class="menu-card">
+                <img src="static/productos/Ramen.png" alt="Tokai Teio Ramen">
+                <div class="menu-card-content">
+                    <div class="menu-header">
+                        <h3>Tokai Teio Ramen</h3>
+                        <span class="precio">$18</span>
+                    </div>
+                    <p>Ramen sabroso con caldo intenso, fideos suaves y toppings irresistibles.</p>
+                </div>
+            </article>
+
+            <article class="menu-card">
+                <img src="static/productos/papas.png" alt="Fuji Kiseki Fries">
+                <div class="menu-card-content">
+                    <div class="menu-header">
+                        <h3>Fuji Kiseki Fries</h3>
+                        <span class="precio">$11</span>
+                    </div>
+                    <p>Papas crujientes con toque ahumado y queso derretido para compartir.</p>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <section class="galeria">
+        <span class="section-tag">Nuestra cocina</span>
+        <h2>Un vistazo a la experiencia UMA</h2>
+
+        <div class="galeria-grid">
+            <img src="https://images.unsplash.com/photo-1528605248644-14dd04022da1?q=80&w=900" alt="Ambiente del restaurante">
+            <img src="https://images.unsplash.com/photo-1559339352-11d035aa65de?q=80&w=900" alt="Plato principal">
+            <img src="https://images.unsplash.com/photo-1552566626-52f8b828add9?q=80&w=900" alt="Mesa de restaurante">
+            <img src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?q=80&w=900" alt="Decoración del restaurante">
+        </div>
+    </section>
+
+    <section class="reseñas">
+        <span class="section-tag">Opiniones</span>
+        <h2>Lo que dicen nuestros clientes</h2>
+
+        <div class="reseñas-grid">
+            <article class="review-card">
+                <div class="estrellas">★★★★★</div>
+                <p>“La atención fue excelente y la comida llegó en tiempo récord. Todo muy sabroso y bien presentado.”</p>
+                <div class="review-persona">
+                    <div class="avatar">A</div>
+                    <span>Andrea M.</span>
+                </div>
+            </article>
+
+            <article class="review-card">
+                <div class="estrellas">★★★★★</div>
+                <p>“El ambiente es muy agradable y los platillos tienen un sabor auténtico. Ideal para cenar con familia.”</p>
+                <div class="review-persona">
+                    <div class="avatar">C</div>
+                    <span>Carlos R.</span>
+                </div>
+            </article>
+
+            <article class="review-card">
+                <div class="estrellas">★★★★★</div>
+                <p>“Reservé desde la web y todo fue muy rápido. La experiencia fue impecable desde el primer minuto.”</p>
+                <div class="review-persona">
+                    <div class="avatar">L</div>
+                    <span>Laura T.</span>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <section class="contacto" id="contacto">
+        <span class="section-tag">Contacto</span>
+        <h2>Reserva hoy y vive la experiencia UMA</h2>
+
+        <div class="contacto-wrap">
+            <div class="contact-info">
+                <div class="info-list">
+                    <div class="info-item">
+                        <div class="icon-box">📍</div>
+                        <div>
+                            <strong>Dirección</strong>
+                            Av. Principal 245, Centro Histórico
+                        </div>
+                    </div>
+
+                    <div class="info-item">
+                        <div class="icon-box">🕒</div>
+                        <div>
+                            <strong>Horario</strong>
+                            Lun - Dom: 9:00 AM - 11:00 PM
+                        </div>
+                    </div>
+
+                    <div class="info-item">
+                        <div class="icon-box">📞</div>
+                        <div>
+                            <strong>Teléfono</strong>
+                            +593 96 328 0916
+                        </div>
+                    </div>
+
+                    <div class="info-item">
+                        <div class="icon-box">💬</div>
+                        <div>
+                            <strong>WhatsApp</strong>
+                            +593 96 328 0916
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="contact-card">
+                <h3>¿Listo para disfrutar?</h3>
+                <p>Haz tu reserva con solo un clic y descubre una experiencia gastronómica inolvidable.</p>
+                <a href="recepcion_reservaciones.html" class="btn-primario">Reservar Ahora</a>
             </div>
         </div>
     </section>
 
     <section class="cta-final">
-        <h2>¿Listo para disfrutar?</h2>
-        <a href="#" class="btn-primario" style="background-color: white; color: var(--azul-marino);">Explorar Catálogo</a>
+        <h2>¿Listo para disfrutar una experiencia inolvidable?</h2>
+        <p>Reserva tu mesa, explora nuestro menú y vive la mejor combinación entre sabor, comodidad y atención.</p>
+        <a href="menu.html" class="btn-primario" style="background-color: white; color: var(--blanco-humo); box-shadow: none;">Explorar Catálogo</a>
     </section>
 
 </body>

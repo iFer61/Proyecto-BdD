@@ -46,7 +46,7 @@ CREATE TABLE `pedidos` (
 
 LOCK TABLES `pedidos` WRITE;
 /*!40000 ALTER TABLE `pedidos` DISABLE KEYS */;
-INSERT INTO `pedidos` VALUES (1,1,1,NULL,'Para Llevar','Entregado','2026-08-27 21:01:48');
+INSERT INTO `pedidos` VALUES (1,1,1,NULL,'Para Llevar','Entregado','2026-08-27 21:48:11');
 /*!40000 ALTER TABLE `pedidos` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;
@@ -105,4 +105,4 @@ DELIMITER ;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-08-27 21:06:31
+-- Dump completed on 2026-08-30 21:34:49

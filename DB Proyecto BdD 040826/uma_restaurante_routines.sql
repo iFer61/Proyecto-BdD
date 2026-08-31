@@ -16,10 +16,6 @@
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
 
 --
--- Dumping events for database 'uma_restaurante'
---
-
---
 -- Dumping routines for database 'uma_restaurante'
 --
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -32,4 +28,4 @@
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-08-27 21:06:31
+-- Dump completed on 2026-08-30 21:34:50

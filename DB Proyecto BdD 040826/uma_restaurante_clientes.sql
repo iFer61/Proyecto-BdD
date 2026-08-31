@@ -27,9 +27,8 @@ CREATE TABLE `clientes` (
   `nombre` varchar(100) NOT NULL,
   `telefono` varchar(20) NOT NULL,
   `email` varchar(100) DEFAULT NULL,
-  `direccion_default` varchar(255) DEFAULT NULL,
   PRIMARY KEY (`id_cliente`)
-) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -38,7 +37,7 @@ CREATE TABLE `clientes` (
 
 LOCK TABLES `clientes` WRITE;
 /*!40000 ALTER TABLE `clientes` DISABLE KEYS */;
-INSERT INTO `clientes` VALUES (1,'Cliente Casual','0999999999','casual@mail.com','N/A'),(2,'Fernando Lema','0998855471',NULL,NULL),(4,'Fernando','0991234567',NULL,NULL);
+INSERT INTO `clientes` VALUES (1,'Cliente Casual','0999999999','casual@mail.com'),(2,'Fernando Lema','0983783096',NULL);
 /*!40000 ALTER TABLE `clientes` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -51,4 +50,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-08-27 21:06:31
+-- Dump completed on 2026-08-30 21:34:49

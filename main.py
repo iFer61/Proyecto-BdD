@@ -173,6 +173,8 @@ class VerificacionOTP(BaseModel):
     telefono: str
     codigo: str
 
+class LoginAdmin(BaseModel):
+    pin: str
 
 # ---------------------------------------------------------
 # ENDPOINTS
@@ -262,8 +264,6 @@ def verificar_otp(datos: VerificacionOTP):
     finally:
         cursor.close(), conn.close()
 
-class LoginAdmin(BaseModel):
-    pin: str
 
 @app.post("/auth/admin")
 def login_empleado(datos: LoginAdmin):

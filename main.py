@@ -66,7 +66,6 @@ class RegistroCliente(BaseModel):
     nombre: str
     telefono: str
     email: Optional[str] = None
-    direccion: Optional[str] = None
 
 class MesaResponse(BaseModel):
     id_mesa: int
@@ -83,14 +82,16 @@ class ReservacionBase(BaseModel):
     nombre_cliente: str
     telefono_cliente: str
     email_cliente: Optional[str] = None
-    direccion_default: Optional[str] = None
     id_mesa: int
     fecha_hora: str
     numero_personas: int
 
 class ReservacionResponse(BaseModel):
     id_reserva: int
+    id_cliente: int  # Se puede remover para prueba     
     cliente: str
+    telefono: str         
+    email: str           
     numero_mesa: int
     fecha_hora: str
     numero_personas: int
@@ -179,7 +180,6 @@ class VerificacionOTP(BaseModel):
 
 # 1. ENDPOINT: Generar y Enviar Código
 @app.post("/auth/solicitar-otp")
-# @limiter.limit("3/minute") # Descomenta esto si mantienes slowapi configurado
 def solicitar_otp(solicitud: SolicitudOTP):
     conn = get_db_connection()
     if not conn: raise HTTPException(status_code=500, detail="Error de BD")
@@ -224,7 +224,7 @@ def verificar_otp(datos: VerificacionOTP):
         cursor = conn.cursor(dictionary=True)
         
         # Identificar al cliente
-        cursor.execute("SELECT id_cliente, nombre, telefono, email, direccion_default FROM clientes WHERE telefono = %s", (datos.telefono,))
+        cursor.execute("SELECT id_cliente, nombre, telefono, email FROM clientes WHERE telefono = %s", (datos.telefono,))
         cliente = cursor.fetchone()
         
         if not cliente:
@@ -240,7 +240,7 @@ def verificar_otp(datos: VerificacionOTP):
         cursor.execute(sql_token, (cliente['id_cliente'], datos.codigo))
         token_db = cursor.fetchone()
         
-        # Filtros de Seguridad idénticos al sistema médico
+        # Filtros de Seguridad
         if not token_db:
             raise HTTPException(status_code=401, detail="Código incorrecto.")
         if token_db['usado']:
@@ -295,7 +295,7 @@ def login_cliente(datos: LoginCliente):
     if not conn: raise HTTPException(status_code=500, detail="Error de BD")
     try:
         cursor = conn.cursor(dictionary=True)
-        cursor.execute("SELECT id_cliente, nombre, telefono, email, direccion_default FROM Clientes WHERE telefono = %s", (datos.telefono,))
+        cursor.execute("SELECT id_cliente, nombre, telefono, email FROM Clientes WHERE telefono = %s", (datos.telefono,))
         cliente = cursor.fetchone()
         
         if cliente:
@@ -316,8 +316,8 @@ def registro_cliente(datos: RegistroCliente):
         if cursor.fetchone():
             raise HTTPException(status_code=400, detail="Este teléfono ya está registrado.")
             
-        sql = "INSERT INTO clientes (nombre, telefono, email, direccion_default) VALUES (%s, %s, %s, %s)"
-        cursor.execute(sql, (datos.nombre, datos.telefono, datos.email, datos.direccion))
+        sql = "INSERT INTO clientes (nombre, telefono, email) VALUES (%s, %s, %s)"
+        cursor.execute(sql, (datos.nombre, datos.telefono, datos.email))
         conn.commit()
         
         # Solo informamos que se creó, no damos acceso.
@@ -457,7 +457,10 @@ def obtener_reservaciones():
         sql = """
             SELECT 
                 r.id_reserva, 
-                c.nombre AS cliente, 
+                c.id_cliente,
+                c.nombre AS cliente,
+                c. telefono,
+                IFNULL(c.email, 'Sin Registro') AS email,
                 m.numero_mesa, 
                 r.fecha_hora, 
                 r.numero_personas, 
@@ -471,7 +474,7 @@ def obtener_reservaciones():
         cursor.execute(sql)
         reservas = cursor.fetchall()
         for r in reservas:
-            r['fecha_hora'] = str(r['fecha_hora'])
+            r['fecha_hora'] = str(r['fecha_hora'])[:-3]
         return reservas
     finally:
         cursor.close()
@@ -486,6 +489,16 @@ def crear_reservacion(reserva: ReservacionBase):
         
     try:
         cursor = conn.cursor()
+
+        # --- NUEVO: VALIDACIÓN DE CAPACIDAD DE LA MESA ---
+        cursor.execute("SELECT capacidad FROM Mesas WHERE id_mesa = %s", (reserva.id_mesa,))
+        mesa_db = cursor.fetchone()
+        if not mesa_db:
+            raise HTTPException(status_code=404, detail="Mesa no encontrada en el sistema.")
+            
+        # Si el cliente pide más sillas de las que tiene la mesa, bloqueamos.
+        if reserva.numero_personas > mesa_db[0]:
+            raise HTTPException(status_code=400, detail=f"Error: La mesa seleccionada tiene una capacidad máxima de {mesa_db[0]} personas.")
         
         # 1. Buscar si el cliente ya existe por su teléfono
         sql_buscar_cliente = "SELECT id_cliente FROM Clientes WHERE telefono = %s"
@@ -493,21 +506,24 @@ def crear_reservacion(reserva: ReservacionBase):
         cliente_existente = cursor.fetchone()
         
         if cliente_existente:
-            # Si existe, tomamos su ID (el fetchone devuelve una tupla, tomamos el primer elemento)
+            # Si existe, tomamos su ID
             id_del_cliente = cliente_existente[0]
         else:
-            # ---> NUEVO: Insertamos también el email y la dirección
-            sql_crear_cliente = "INSERT INTO Clientes (nombre, telefono, email, direccion_default) VALUES (%s, %s, %s, %s)"
-            cursor.execute(sql_crear_cliente, (reserva.nombre_cliente, reserva.telefono_cliente, reserva.email_cliente, reserva.direccion_default))
+            # ---> NUEVO: Insertamos también el email
+            cursor.execute("INSERT INTO Clientes (nombre, telefono, email, direccion_default) VALUES (%s, %s, %s, %s)", 
+                        (reserva.nombre_cliente, reserva.telefono_cliente, reserva.email_cliente, reserva.direccion_default))
             id_del_cliente = cursor.lastrowid
+
+        # --- NUEVO: FILTRO ANTI-BROMISTAS ---
+        # Buscamos si el cliente ya tiene una reserva activa (Confirmada o Pendiente)
+        sql_bloqueo = "SELECT id_reserva FROM Reservaciones WHERE id_cliente = %s AND estado IN ('Confirmada', 'Pendiente')"
+        cursor.execute(sql_bloqueo, (id_del_cliente,))
+        if cursor.fetchone():
+            raise HTTPException(status_code=403, detail="Bloqueo de seguridad: Ya posees una reservación activa. Cancélala o asiste a ella antes de crear una nueva.")    
             
         # 3. Guardar la reservación usando el id_del_cliente correcto
-        sql_reserva = """
-            INSERT INTO Reservaciones (id_cliente, id_mesa, fecha_hora, numero_personas, estado) 
-            VALUES (%s, %s, %s, %s, 'Confirmada')
-        """
-        valores_reserva = (id_del_cliente, reserva.id_mesa, reserva.fecha_hora, reserva.numero_personas)
-        cursor.execute(sql_reserva, valores_reserva)
+        sql_reserva = "INSERT INTO Reservaciones (id_cliente, id_mesa, fecha_hora, numero_personas, estado) VALUES (%s, %s, %s, %s, 'Confirmada')"
+        cursor.execute(sql_reserva, (id_del_cliente, reserva.id_mesa, reserva.fecha_hora, reserva.numero_personas))
         
         # Confirmar todos los cambios en la base de datos
         conn.commit()
@@ -547,6 +563,32 @@ def actualizar_estado_reserva(id_reserva: int, actualizacion: ReservacionUpdate)
         cursor.close()
         conn.close()
 
+@app.get("/reservaciones/cliente/{telefono}")
+def obtener_reserva_cliente(telefono: str):
+    """Verifica si un cliente específico tiene una reserva activa (Ticket Virtual)"""
+    conn = get_db_connection()
+    if not conn: raise HTTPException(status_code=500, detail="Error de BD")
+    try:
+        cursor = conn.cursor(dictionary=True)
+        sql = """
+            SELECT r.id_reserva, m.numero_mesa, r.fecha_hora, r.numero_personas, r.estado 
+            FROM Reservaciones r
+            JOIN Clientes c ON r.id_cliente = c.id_cliente
+            JOIN Mesas m ON r.id_mesa = m.id_mesa
+            WHERE c.telefono = %s AND r.estado IN ('Confirmada', 'Pendiente')
+            ORDER BY r.fecha_hora DESC LIMIT 1
+        """
+        cursor.execute(sql, (telefono,))
+        reserva = cursor.fetchone()
+        
+        if reserva:
+            # Formateamos la fecha quitando los segundos (los últimos 3 caracteres ':00')
+            reserva['fecha_hora'] = str(reserva['fecha_hora'])[:-3] 
+            return {"tiene_reserva": True, "reserva": reserva}
+            
+        return {"tiene_reserva": False}
+    finally:
+        cursor.close(), conn.close()
 
 @app.get("/mesas", response_model=list[MesaResponse])
 def obtener_mesas():
@@ -675,7 +717,7 @@ async def crear_producto_nuevo(
     """Recibe los datos de texto y el archivo físico de la imagen simultáneamente."""
     # Generamos un nombre único para la imagen usando el tiempo exacto para evitar reemplazos
     extension = imagen.filename.split('.')[-1]
-    nombre_archivo = f"{int(time.time())}.{extension}"
+    nombre_archivo = f"{int(time.time())}.{extension}" # Se genera una foto con nombre único basado en timestamp UNIX
     ruta_guardado = f"static/productos/{nombre_archivo}"
     ruta_bd = f"/{ruta_guardado}" # Ruta relativa para el frontend
 

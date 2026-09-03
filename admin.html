@@ -235,7 +235,7 @@
     </div>
 
     <script>
-        const IP_SERVER = "http://192.168.1.100:8000";
+        const IP_SERVER = "http://192.168.100.36:8000";
 
         // --- Carga Inicial ---
         async function cargarDatosIniciales() {
@@ -278,6 +278,20 @@
                 console.error("Error cargando datos:", error);
             }
         }
+
+        // --- Transmisión a la Customer Facing Display (CFD)---
+        function transmitirOrdenEnVivo() {
+            let itemsActivos = [];
+            document.querySelectorAll('.cantidad-input').forEach(input => {
+                let cantidad = parseInt(input.value) || 0;
+                if (cantidad > 0) {
+                    itemsActivos.push({
+                        nombre: input.getAttribute('data-nombre'),
+                        precio: parseFloat(input.getAttribute('data-precio')),
+                        cantidad: cantidad
+                    });
+                }
+            });
 
         // --- NUEVO: Función para los botones +/- ---
         function cambiarCantidad(idProducto, incremento) {
@@ -368,20 +382,6 @@
                 document.getElementById('id_mesa').value = ""; 
             }
         }
-
-       // --- Transmisión a la Customer Facing Display (CFD)---
-        function transmitirOrdenEnVivo() {
-            let itemsActivos = [];
-            document.querySelectorAll('.cantidad-input').forEach(input => {
-                let cantidad = parseInt(input.value) || 0;
-                if (cantidad > 0) {
-                    itemsActivos.push({
-                        nombre: input.getAttribute('data-nombre'),
-                        precio: parseFloat(input.getAttribute('data-precio')),
-                        cantidad: cantidad
-                    });
-                }
-            });
 
             // Extraemos el primer nombre del cajero desde la sesión de administrador
             const sesionAdmin = JSON.parse(localStorage.getItem('uma_admin_sesion'));

@@ -3,103 +3,136 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestión Interna de Mesas</title>
+    <title>UMA Restaurante | Reservaciones Activas</title>
+    
+    <script>
+        const adminSesion = JSON.parse(localStorage.getItem('uma_admin_sesion'));
+        if (!adminSesion) window.location.replace('admin_login.html'); 
+    </script>
+
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 30px; background-color: #f8f9fa; color: #333; }
-        .contenedor { max-width: 1200px; margin: 0 auto; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
-        h1 { color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 10px; margin-top: 0; }
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-        th, td { padding: 15px; text-align: left; border-bottom: 1px solid #e0e0e0; }
-        th { background-color: #f1f4f8; color: #2c3e50; font-weight: bold; }
-        tr:hover { background-color: #f9fbfd; }
-        .btn-liberar { background-color: #e74c3c; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; transition: background 0.2s; }
-        .btn-liberar:hover { background-color: #c0392b; }
-        .mesa-tag { background-color: #3498db; color: white; padding: 5px 10px; border-radius: 12px; font-weight: bold; }
+        :root {
+            --azul-marino: #0b3d70;
+            --rojo-carmesi: #E51636;
+            --blanco-humo: #FAFAFA;
+            --texto-gris: #4a5568;
+            --borde: #e2e8f0;
+        }
+
+        body { font-family: 'Segoe UI', sans-serif; background: var(--blanco-humo); padding: 40px; color: var(--azul-marino); }
+        
+        .header { display: flex; justify-content: space-between; border-bottom: 2px solid var(--rojo-carmesi); padding-bottom: 15px; margin-bottom: 30px; }
+        .header h2 { margin: 0; font-size: 28px; }
+
+        /* Estilos de la Tabla Profesional */
+        .tabla-contenedor { background: white; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th { background: var(--azul-marino); color: white; padding: 15px 20px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px; }
+        td { padding: 15px 20px; border-bottom: 1px solid var(--borde); vertical-align: middle; }
+        tr:hover { background-color: #f8fafc; }
+
+        /* Bloque de Información del Cliente */
+        .info-cliente { display: flex; flex-direction: column; gap: 4px; }
+        .cli-nombre { font-weight: bold; font-size: 16px; color: var(--azul-marino); }
+        .cli-meta { font-size: 12px; color: var(--texto-gris); }
+        .cli-id { background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-weight: bold; color: #2d3748; font-size: 11px;}
+
+        /* Identificadores Visuales */
+        .mesa-tag { background: #e0f2fe; color: #0284c7; padding: 6px 12px; border-radius: 20px; font-weight: bold; font-size: 14px; display: inline-block;}
+        .estado-tag { padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: bold; }
+        .est-confirmada { background: #dcfce7; color: #059669; }
+
+        /* Botones de Acción */
+        .btn-accion { padding: 8px 12px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 12px; transition: 0.2s; color: white;}
+        .btn-fin { background: #10b981; margin-right: 5px; }
+        .btn-fin:hover { background: #059669; }
+        .btn-canc { background: var(--rojo-carmesi); }
+        .btn-canc:hover { background: #c4122d; }
     </style>
 </head>
 <body>
 
-    <div class="contenedor">
-        <h1>Control de Mesas Ocupadas</h1>
+    <div class="header">
+        <h2>Libro de Reservaciones</h2>
+        <button onclick="window.location.replace('admin.html')" style="padding: 10px 20px; background: white; border: 2px solid var(--azul-marino); color: var(--azul-marino); border-radius: 8px; cursor: pointer; font-weight: bold;">Volver a Caja</button>
+    </div>
+
+    <div class="tabla-contenedor">
         <table>
             <thead>
                 <tr>
-                    <th>ID Reserva</th>
-                    <th>Cliente</th>
-                    <th>Mesa</th>
-                    <th>Hora</th>
-                    <th>Estado Actual</th>
-                    <th>Acción</th>
+                    <th>ID</th>
+                    <th>Datos del Cliente</th>
+                    <th>Mesa Asignada</th>
+                    <th>Fecha y Hora</th>
+                    <th>Pax</th>
+                    <th>Estado</th>
+                    <th>Acciones Operativas</th>
                 </tr>
             </thead>
-            <tbody id="tabla-cuerpo">
-                </tbody>
+            <tbody id="lista-reservas">
+                <tr><td colspan="7" style="text-align: center;">Cargando reservaciones...</td></tr>
+            </tbody>
         </table>
     </div>
 
     <script>
-        const API_URL = "http://192.168.1.100:8000/reservaciones"; // Confirma tu IP local
+        const API_URL = 'http://192.168.100.36:8000';
 
-        async function cargarReservaciones() {
+        async function cargarReservas() {
             try {
-                const res = await fetch(API_URL);
-                if (!res.ok) throw new Error("Error obteniendo datos");
-                const datos = await res.json();
-                
-                const cuerpo = document.getElementById('tabla-cuerpo');
-                cuerpo.innerHTML = ''; 
+                const res = await fetch(`${API_URL}/reservaciones`);
+                const reservas = await res.json();
+                const tbody = document.getElementById('lista-reservas');
+                tbody.innerHTML = '';
 
-                datos.forEach(r => {
-                    const soloHora = r.fecha_hora.split(' ')[1] || r.fecha_hora;
+                if(reservas.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: gray;">No hay reservaciones activas en este momento.</td></tr>';
+                    return;
+                }
 
-                    const fila = document.createElement('tr');
-                    fila.innerHTML = `
-                        <td>#${r.id_reserva}</td>
-                        <td><strong>${r.cliente}</strong></td>
-                        <td><span class="mesa-tag">Mesa ${r.numero_mesa}</span></td>
-                        <td>${soloHora}</td>
-                        <td>${r.estado}</td>
-                        <td>
-                            <button class="btn-liberar" onclick="liberarMesa(${r.id_reserva})">
-                                ✓ Cliente Terminó
-                            </button>
-                        </td>
+                reservas.forEach(r => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td style="font-weight: bold; color: var(--texto-gris);">#${r.id_reserva}</td>
+                            <td>
+                                <div class="info-cliente">
+                                    <span class="cli-nombre">${r.cliente} <span class="cli-id">ID: ${r.id_cliente}</span></span>
+                                    <span class="cli-meta">📞 ${r.telefono} | ✉️ ${r.email}</span>
+                                </div>
+                            </td>
+                            <td><span class="mesa-tag">Mesa ${r.numero_mesa}</span></td>
+                            <td style="font-weight: 500;">${r.fecha_hora}</td>
+                            <td>👤 ${r.numero_personas}</td>
+                            <td><span class="estado-tag est-confirmada">${r.estado}</span></td>
+                            <td>
+                                <button class="btn-accion btn-fin" onclick="actualizarEstado(${r.id_reserva}, 'Finalizada')">✔ Cliente Llegó</button>
+                                <button class="btn-accion btn-canc" onclick="actualizarEstado(${r.id_reserva}, 'Cancelada')">✖ Cancelar</button>
+                            </td>
+                        </tr>
                     `;
-                    cuerpo.appendChild(fila);
                 });
             } catch (error) {
-                console.error("Error al cargar la tabla:", error);
+                console.error("Error:", error);
             }
         }
 
-        async function liberarMesa(idReserva) {
-            // Un pequeño cuadro de confirmación para evitar clics accidentales
-            if (!confirm(`¿Estás seguro de liberar la mesa de la reserva #${idReserva}?`)) {
-                return;
-            }
-
+        async function actualizarEstado(id, nuevoEstado) {
+            if(!confirm(`¿Marcar la reserva #${id} como ${nuevoEstado}?`)) return;
+            
             try {
-                const res = await fetch(`${API_URL}/${idReserva}`, {
+                await fetch(`${API_URL}/reservaciones/${id}`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ estado: "Finalizada" })
+                    body: JSON.stringify({ estado: nuevoEstado })
                 });
-
-                if (res.ok) {
-                    // Si el servidor confirma, recargamos la tabla de inmediato
-                    cargarReservaciones();
-                } else {
-                    alert("Hubo un error al intentar liberar la mesa.");
-                }
+                cargarReservas(); // Recargamos la tabla al instante
             } catch (error) {
-                console.error("Error en la petición:", error);
+                alert("Error al actualizar la base de datos.");
             }
         }
 
-        // Mantenemos el polling para que si un compañero ingresa una reserva
-        // en otra computadora, aparezca sola aquí sin recargar.
-        setInterval(cargarReservaciones, 5000); // 5 segundos está perfecto para uso interno
-        cargarReservaciones(); 
+        cargarReservas();
     </script>
 </body>
 </html>

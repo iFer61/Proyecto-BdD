@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UMA Restaurante | Portal Central</title>
+    <style>
+        :root {
+            --azul-marino: #0b3d70;
+            --rojo-carmesi: #E51636;
+            --blanco-humo: #FAFAFA;
+            --texto-gris: #4a5568;
+            --borde-suave: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--blanco-humo);
+            color: var(--azul-marino);
+            margin: 0;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            border-bottom: 3px solid var(--rojo-carmesi);
+            padding-bottom: 20px;
+            width: 100%;
+            max-width: 900px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 36px;
+            font-weight: 900;
+        }
+
+        .header p {
+            color: var(--texto-gris);
+            font-size: 16px;
+            margin-top: 10px;
+        }
+
+        .grid-portal {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+            width: 100%;
+            max-width: 900px;
+        }
+
+        .tarjeta-categoria {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 15px rgba(11, 61, 112, 0.05);
+            border: 1px solid var(--borde-suave);
+        }
+
+        .tarjeta-categoria h2 {
+            margin-top: 0;
+            font-size: 20px;
+            color: var(--azul-marino);
+            border-bottom: 2px dashed var(--borde-suave);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        /* Estilos de los enlaces */
+        a.btn-enlace {
+            display: block;
+            background-color: #f8fafc;
+            color: var(--azul-marino);
+            text-decoration: none;
+            padding: 12px 15px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            font-weight: 600;
+            border: 1px solid var(--borde-suave);
+            transition: all 0.2s ease;
+        }
+
+        a.btn-enlace:hover {
+            background-color: var(--azul-marino);
+            color: white;
+            transform: translateX(5px);
+            border-color: var(--azul-marino);
+        }
+
+        /* Colores específicos para botones críticos */
+        a.btn-admin { border-left: 4px solid var(--rojo-carmesi); }
+        a.btn-cliente { border-left: 4px solid #34c759; }
+        a.btn-pantalla { border-left: 4px solid #f39c12; }
+
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Centro de Control UMA</h1>
+        <p>Directorio de Módulos del Sistema Integrado</p>
+    </div>
+
+    <div class="grid-portal">
+        
+        <!-- MÓDULO 1: CLIENTES PUBLICOS -->
+        <div class="tarjeta-categoria">
+            <h2>📱 Portal de Clientes</h2>
+            <a href="menu.html" target="_blank" class="btn-enlace btn-cliente">Menú Digital (Web)</a>
+            <a href="login.html" target="_blank" class="btn-enlace btn-cliente">Acceso Clientes (OTP)</a>
+            <a href="recepcion_reservaciones.html" target="_blank" class="btn-enlace btn-cliente">Reservar Mesa</a>
+        </div>
+
+        <!-- MÓDULO 2: PANTALLAS DE VISUALIZACIÓN -->
+        <div class="tarjeta-categoria">
+            <h2>📺 Monitores Locales</h2>
+            <a href="pantalla_publica.html" target="_blank" class="btn-enlace btn-pantalla">Pantalla de Despacho (Pública)</a>
+            <a href="pantalla_cliente.html" target="_blank" class="btn-enlace btn-pantalla">Display de Caja (CFD)</a>
+            <a href="pantalla_espera.html" target="_blank" class="btn-enlace btn-pantalla">Sala de Espera</a>
+        </div>
+
+        <!-- MÓDULO 3: ADMINISTRACIÓN Y CAJA -->
+        <div class="tarjeta-categoria">
+            <h2>🔒 Gestión Operativa</h2>
+            <a href="admin_login.html" target="_blank" class="btn-enlace btn-admin">Acceso Empleados (PIN)</a>
+            <a href="admin.html" target="_blank" class="btn-enlace btn-admin">Caja Registradora Principal</a>
+            <a href="gestion_mesas.html" target="_blank" class="btn-enlace btn-admin">Control de Salón (Mesas)</a>
+        </div>
+
+    </div>
+
+</body>
+</html>

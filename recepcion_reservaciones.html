@@ -133,6 +133,28 @@
 
         #error-mesa { color: var(--rojo-carmesi); font-size: 13px; margin-top: 8px; display: none; }
 
+        /* Estilos para mesas no disponibles */
+        .tarjeta-mesa.deshabilitada {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background-color: #f1f5f9;
+            border-color: #cbd5e0;
+        }
+        .tarjeta-mesa.deshabilitada:hover {
+            transform: none; /* Evita que salte al pasar el mouse */
+            border-color: #cbd5e0;
+        }
+        .badge-no-disponible {
+            background-color: var(--rojo-carmesi);
+            color: white;
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-weight: bold;
+            display: inline-block;
+            margin-top: 8px;
+        }
+
         hr { border: none; border-top: 2px dashed var(--borde-suave); margin: 25px 0; }
 
         .btn-submit { 
@@ -197,10 +219,26 @@
 
             <button type="submit" class="btn-submit" id="btn-confirmar">Confirmar Reserva</button>
         </form>
+
+        <!-- TICKET VIRTUAL (Oculto por defecto) -->
+            <div id="ticket-virtual" style="display: none; background: #e8f8f5; border: 2px dashed #27ae60; padding: 25px; border-radius: 12px; text-align: center; margin-top: 15px;">
+                <h3 style="color: #27ae60; margin-top: 0; font-size: 22px;">¡Tienes una mesa asegurada!</h3>
+                <div style="font-size: 16px; margin: 20px 0; color: var(--azul-marino); text-align: left; background: white; padding: 15px; border-radius: 8px;">
+                    <p style="margin: 5px 0;"><strong>Mesa Asignada:</strong> <span id="ticket-mesa" style="float: right;"></span></p>
+                    <p style="margin: 5px 0;"><strong>Fecha y Hora:</strong> <span id="ticket-fecha" style="float: right;"></span></p>
+                    <p style="margin: 5px 0;"><strong>Acompañantes:</strong> <span id="ticket-pax" style="float: right;"></span></p>
+                </div>
+                <p style="font-size: 13px; color: var(--texto-gris); margin-bottom: 20px;">*Por políticas del restaurante, solo permitimos una reservación activa por cliente.</p>
+                <button type="button" onclick="cancelarMiReserva()" style="background: var(--rojo-carmesi); color: white; padding: 14px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; transition: 0.2s;">Cancelar Mi Reserva</button>
+            </div>
+
+        
     </div>
 
     <script>
-        const API_URL_BASE = "http://192.168.1.100:8000"; 
+        const API_URL_BASE = "http://192.168.100.36:8000";
+        
+        let reservaActivaId = null;
         
         // 1. Mostrar los datos de la sesión al cargar
         document.addEventListener('DOMContentLoaded', () => {
@@ -208,20 +246,72 @@
             if (sesion) {
                 document.getElementById('display-nombre').innerText = sesion.nombre;
                 document.getElementById('display-telefono').innerText = `Tel: ${sesion.telefono}`;
+                verificarReservaActiva(sesion.telefono); // Inicia el chequeo en lugar de cargar las mesas de golpe
             }
         });
 
-        // 2. Función para cerrar sesión (Corregida con replace)
+        // cerrar sesión y cambiar de cuenta
         function cerrarSesion() {
             localStorage.removeItem('uma_sesion');
-            // 'replace' sobrescribe el historial, bloqueando la flecha de "Atrás" del navegador
             window.location.replace('login.html');
         }
 
-        // 3. Cargar las mesas disponibles
+        // 2. Lógica del Ticket Virtual
+        async function verificarReservaActiva(telefono) {
+            try {
+                const res = await fetch(`${API_URL_BASE}/reservaciones/cliente/${telefono}`);
+                const data = await res.json();
+
+                if (data.tiene_reserva) {
+                    // Ocultamos el formulario y mostramos el ticket
+                    document.getElementById('form-reserva').style.display = 'none';
+                    document.getElementById('ticket-virtual').style.display = 'block';
+                    
+                    // Inyectamos los datos limpios que nos dio Python
+                    reservaActivaId = data.reserva.id_reserva;
+                    document.getElementById('ticket-mesa').innerText = `Mesa ${data.reserva.numero_mesa}`;
+                    document.getElementById('ticket-fecha').innerText = data.reserva.fecha_hora;
+                    document.getElementById('ticket-pax').innerText = `${data.reserva.numero_personas} personas`;
+                } else {
+                    // Si no tiene reservas, mostramos el formulario normal y recién ahí consultamos las mesas
+                    document.getElementById('form-reserva').style.display = 'block';
+                    document.getElementById('ticket-virtual').style.display = 'none';
+                    cargarMesas();
+                }
+            } catch (error) {
+                console.error("Error verificando reservas:", error);
+            }
+        }
+
+        // 3. Acción del botón de Cancelar del Cliente
+        async function cancelarMiReserva() {
+            if(!confirm("¿Estás seguro de que deseas cancelar tu reservación? Esta acción liberará la mesa inmediatamente.")) return;
+            
+            try {
+                // Reutilizamos el MISMO endpoint que usa el Administrador en la caja
+                const res = await fetch(`${API_URL_BASE}/reservaciones/${reservaActivaId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ estado: 'Cancelada' })
+                });
+
+                if (res.ok) {
+                    alert("Tu reservación ha sido cancelada exitosamente.");
+                    const sesion = JSON.parse(localStorage.getItem('uma_sesion'));
+                    verificarReservaActiva(sesion.telefono); // Forzamos a la pantalla a volver a evaluarse
+                } else {
+                    alert("Hubo un error al intentar cancelar la reserva.");
+                }
+            } catch (error) {
+                alert("Error de red.");
+            }
+        }
+
+        // Cargar las mesas disponibles
         async function cargarMesas() {
             try {
-                const res = await fetch(`${API_URL_BASE}/mesas`);
+                // CAMBIO 1: Consumimos el endpoint inteligente que revisa el estado actual
+                const res = await fetch(`${API_URL_BASE}/estado-mesas`);
                 const mesas = await res.json();
                 const contenedor = document.getElementById('grid-mesas-seleccion');
                 
@@ -230,14 +320,37 @@
                 mesas.forEach(mesa => {
                     const tarjeta = document.createElement('div');
                     tarjeta.className = 'tarjeta-mesa';
-                    tarjeta.innerHTML = `<h3>Mesa ${mesa.numero_mesa}</h3><p>Hasta ${mesa.capacidad} pax</p>`;
                     
-                    tarjeta.onclick = function() {
-                        document.querySelectorAll('.tarjeta-mesa').forEach(t => t.classList.remove('seleccionada'));
-                        this.classList.add('seleccionada');
-                        document.getElementById('id_mesa').value = mesa.id_mesa;
-                        document.getElementById('error-mesa').style.display = 'none';
-                    };
+                    // CAMBIO 2: Lógica de renderizado condicional
+                    if (mesa.estado === 'Libre') {
+                        tarjeta.innerHTML = `<h3>Mesa ${mesa.numero_mesa}</h3><p>Hasta ${mesa.capacidad} pax</p>`;
+                        
+                        tarjeta.onclick = function() {
+                            document.querySelectorAll('.tarjeta-mesa').forEach(t => t.classList.remove('seleccionada'));
+                            this.classList.add('seleccionada');
+                            document.getElementById('id_mesa').value = mesa.id_mesa;
+                            document.getElementById('error-mesa').style.display = 'none';
+
+                            // Control de capacidad dinámica
+                            const inputPax = document.getElementById('num_personas');
+                            inputPax.max = mesa.capacidad; 
+                            inputPax.placeholder = `Máx: ${mesa.capacidad}`;
+                            
+                            if (parseInt(inputPax.value) > mesa.capacidad) {
+                                inputPax.value = mesa.capacidad;
+                            }
+                        };
+                    } else {
+                        // CAMBIO 3: Si está Reservada u Ocupada, la "apagamos" visualmente
+                        tarjeta.classList.add('deshabilitada');
+                        tarjeta.innerHTML = `
+                            <h3>Mesa ${mesa.numero_mesa}</h3>
+                            <p>Hasta ${mesa.capacidad} pax</p>
+                            <span class="badge-no-disponible">No Disponible</span>
+                        `;
+                        // Al no asignarle 'onclick', el cliente no puede seleccionarla
+                    }
+                    
                     contenedor.appendChild(tarjeta);
                 });
             } catch (error) {
@@ -263,7 +376,6 @@
                 nombre_cliente: sesion.nombre,
                 telefono_cliente: sesion.telefono,
                 email_cliente: sesion.email || null,
-                direccion_default: sesion.direccion_default || null,
                 id_mesa: parseInt(idMesaInput),
                 fecha_hora: fechaMySQL,
                 numero_personas: parseInt(document.getElementById('num_personas').value)
@@ -300,6 +412,8 @@
             } catch (error) {
                 alert("No se pudo conectar con el servidor.");
             }
+            verificarReservaActiva(sesion.telefono)
+            
         }
 
         cargarMesas();
